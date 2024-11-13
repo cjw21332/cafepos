@@ -72,7 +72,7 @@ header {
 .main-content {
     display: flex;
     gap: 20px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
 }
 
 .left-content {
@@ -82,10 +82,10 @@ header {
 .right-content {
     flex: 1;
     min-width: 300px;
+    position: relative;
 }
 
 /* Search and Products */
-/* Search Container and Input Styling */
 .search-container {
     margin: 25px 0;
     text-align: left;

@@ -37,6 +37,15 @@ const showReceiptButton = document.getElementById("show-receipt-btn");
 const paymentReceiptElement = document.getElementById("payment-receipt");
 const printReceiptButton = document.getElementById("print-receipt-btn");
 const searchInput = document.getElementById("search-input");
+const paymentMethodSelect = document.getElementById("payment-method");
+const cashPaymentDiv = document.getElementById("cash-payment");
+const onlinePaymentDiv = document.getElementById("online-payment");
+const cardPaymentDiv = document.getElementById("card-payment");
+const onlineProviderSelect = document.getElementById("online-provider");
+const cardNumberInput = document.getElementById("card-number");
+const cardExpiryInput = document.getElementById("card-expiry");
+const cardCvcInput = document.getElementById("card-cvc");
+const processPaymentBtn = document.getElementById("process-payment-btn");
 
 // Append total price element to order summary
 totalPriceElement.className = "total-price";
@@ -458,24 +467,29 @@ checkoutButton.onclick = function() {
     cardPaymentDiv.style.display = 'none';
 };
 
-// Add this function to handle payment processing
+// Process payment button functionality
 processPaymentBtn.onclick = function() {
     const paymentMethod = paymentMethodSelect.value;
     let paymentSuccessful = false;
+    const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
+    const vat = subtotal * 0.12;
+    const grandTotal = subtotal + vat;
+    const amountPaid = parseFloat(amountPaidInput.value);
 
     if (paymentMethod === 'cash') {
-        const amountPaid = parseFloat(amountPaidInput.value);
-        const totalDue = calculateTotal();
-        if (amountPaid >= totalDue) {
+        if (amountPaid >= grandTotal) {
             paymentSuccessful = true;
         } else {
-            alert("Insufficient payment amount.");
+            alert("Insufficient payment amount. Please enter a valid amount.");
         }
     } else if (paymentMethod === 'online') {
-        // In a real application, you would verify the payment with the provider's API
-        paymentSuccessful = true;
+        const provider = onlineProviderSelect.value;
+        if (provider) {
+            paymentSuccessful = true; // Assume payment is successful after provider selection
+        } else {
+            alert("Please select an online payment provider.");
+        }
     } else if (paymentMethod === 'card') {
-        // In a real application, you would validate the card details and process the payment through a payment gateway API
         const cardNumber = cardNumberInput.value;
         const cardExpiry = cardExpiryInput.value;
         const cardCvc = cardCvcInput.value;
@@ -483,25 +497,62 @@ processPaymentBtn.onclick = function() {
         if (validateCardDetails(cardNumber, cardExpiry, cardCvc)) {
             paymentSuccessful = true;
         } else {
-            alert("Invalid card details.");
+            alert("Invalid card details. Please check your information.");
         }
     }
 
     if (paymentSuccessful) {
-        alert("Payment processed successfully!");
-        // Proceed to show the receipt
-        showReceiptButton.click();
+        // Show receipt section and generate receipt
+        generateReceipt(subtotal, vat, grandTotal, amountPaid);
+        paymentReceiptElement.style.display = 'block'; // Show receipt section
+        printReceiptButton.style.display = "block"; // Show print button
     }
 };
 
 // Function to validate card details
 function validateCardDetails(cardNumber, expiry, cvc) {
-    // Basic validation logic for card number, expiry date, and CVC
     const isValidCardNumber = /^\d{16}$/.test(cardNumber);
     const isValidExpiry = /^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry);
     const isValidCvc = /^\d{3,4}$/.test(cvc);
     return isValidCardNumber && isValidExpiry && isValidCvc;
 }
+
+// Function to generate receipt
+function generateReceipt(subtotal, vat, grandTotal, amountPaid) {
+    const cashierName = "Cashier Name"; // Replace with actual cashier name if available
+    const currentDate = new Date();
+    const orderNumber = Math.floor(Math.random() * 10000);
+    const orderTime = currentDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    paymentReceiptElement.innerHTML = `
+        <div class="receipt">
+            <h1>CAFE</h1>
+            <div class="receipt-user">:User  ${cashierName}</div>
+            <div class="receipt-date">Date: ${currentDate.toLocaleDateString()}</div>
+            <div class="receipt-order-info">
+                <span>Order #: ${orderNumber}</span>
+                <span>Time: ${orderTime}</span>
+            </div>
+            <div class="receipt-items">
+                ${order.map(item => `
+                    <div class="receipt-item">
+                        <span>${item.name}</span>
+                        <span>${item.quantity}</span>
+                        <span>₱${(item.price).toFixed(2)}</span>
+                        <span>₱${(item.price * item.quantity).toFixed(2)}</span>
+                    </div>`).join('')}
+            </div>
+            <div class="receipt-total"><span>Total:</span><span>₱${grandTotal.toFixed(2)}</span></div>
+            <div class="receipt-paid"><span>Amount Paid:</span><span>₱${amountPaid.toFixed(2)}</span></div>
+            <div class="receipt-change"><span>Change:</span><span>₱${(amountPaid - grandTotal).toFixed(2)}</span></div>
+        </div>
+    `;
+}
+
+// Print receipt functionality
+printReceiptButton.onclick = function() {
+    window.print();
+};
 
 function updateQuantity(sku) {
     const qtyInput = document.getElementById(`qty-${sku}`);

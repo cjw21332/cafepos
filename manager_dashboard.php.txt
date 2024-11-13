@@ -1,0 +1,625 @@
+<?php
+// Database connection
+$servername = "localhost";
+$username = "root"; // Default MySQL username
+$password = ""; // Default MySQL password (no password for localhost)
+$dbname = "cafe_pos";
+
+// Create connection
+$conn = new mysqli($servername, $username, $password, $dbname);
+
+// Check connection
+if ($conn->connect_error) {
+    die("Connection failed: " . $conn->connect_error);
+}
+
+// Fetch categories for filter buttons
+$categories_query = "SELECT * FROM categories";
+$categories_result = $conn->query($categories_query);
+
+// Fetch products based on selected category
+$selected_category = isset($_GET['category']) ? $_GET['category'] : 'all';
+$search_query = isset($_GET['search']) ? $_GET['search'] : '';
+
+$where_clause = "";
+if ($selected_category !== 'all') {
+    $category_id_query = "SELECT category_id FROM categories WHERE category_name = '$selected_category'";
+    $category_id_result = $conn->query($category_id_query);
+    if ($category_id_result->num_rows > 0) {
+        $category_row = $category_id_result->fetch_assoc();
+        $where_clause = "WHERE category_id = " . $category_row['category_id'];
+    }
+}
+
+if ($search_query) {
+    $where_clause .= $where_clause ? " AND (product_name LIKE '%$search_query%' OR sku LIKE '%$search_query%')" : " WHERE product_name LIKE '%$search_query%' OR sku LIKE '%$search_query%'";
+}
+
+$products_query = "SELECT * FROM products";
+$products_result = $conn->query($products_query);
+
+// Process stock or price updates
+if (isset($_POST['update_stock'])) {
+    $product_id = $_POST['product_id'];
+    $new_stock = $_POST['new_stock'];
+    
+    // Update stock in the database
+    $update_stock_query = "UPDATE products SET stock_quantity = $new_stock WHERE product_id = $product_id";
+    $conn->query($update_stock_query);
+}
+
+if (isset($_POST['update_price'])) {
+    $product_id = $_POST['product_id'];
+    $new_price = $_POST['new_price'];
+    
+    // Update price in the database
+    $update_price_query = "UPDATE products SET price = $new_price WHERE product_id = $product_id";
+    $conn->query($update_price_query);
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manager Dashboard</title>
+    <-
+    <style>
+        /* Background and overall styling */
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #1a1a1a, #660000);
+    color: #e0e0e0;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+}
+
+.dashboard-container {
+    max-width: 1200px;
+    margin: 20px auto;
+    padding: 20px;
+    background: rgba(51, 51, 51, 0.7);
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(10px);
+    border: 2px solid #660000;
+    position: relative;
+}
+
+/* Glowing border effect */
+.dashboard-container::before {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: -3px;
+    right: -3px;
+    bottom: -3px;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 77, 77, 0.5);
+    filter: blur(8px);
+    z-index: -1;
+}
+
+/* Header */
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #8b0000;
+    color: white;
+    padding: 15px 20px;
+    border-radius: 8px 8px 0 0;
+    margin-bottom: 25px;
+}
+
+.logout-btn {
+    background-color: white;
+    color: #8b0000;
+    padding: 5px 10px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+.logout-btn:hover {
+    background-color: #ff4d4d;
+    color: white;
+}
+
+/* Search Container and Input Styling */
+.search-container {
+    margin: 20px 0;
+    text-align: left;
+    position: relative;
+}
+
+.search-container input[type="text"] {
+    width: calc(100% - 30px);
+    padding: 12px 15px;
+    border: 2px solid #8b0000;
+    border-radius: 8px;
+    background-color: rgba(26, 26, 26, 0.9);
+    color: #ff4d4d;
+    font-size: 16px;
+    transition: all 0.3s ease;
+    box-shadow: 0 0 10px rgba(139, 0, 0, 0.2);
+}
+
+.search-container input[type="text"]::placeholder {
+    color: rgba(255, 77, 77, 0.5);
+}
+
+.search-container input[type="text"]:focus {
+    outline: none;
+    border-color: #ff4d4d;
+    box-shadow: 0 0 15px rgba(255, 77, 77, 0.3);
+    background-color: rgba(26, 26, 26, 0.95);
+}
+
+/* Optional: Add a search icon */
+.search-container::after {
+    content: '🔍';
+    position: absolute;
+    right: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8b0000;
+    pointer-events: none;
+}
+
+.search-container:focus-within::after {
+    color: #ff4d4d;
+}
+
+/* Product Grid Styling */
+/* Product Grid Styling */
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 20px;
+    padding: 20px 0;
+}
+
+.product-item {
+    background-color: rgba(26, 26, 26, 0.9);
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    transition: transform 0.3s, box-shadow 0.3s;
+    border: 2px solid #8b0000;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.product-item img {
+    width: 100%;
+    height: 200px; /* Slightly taller images */
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 20px; /* Increased margin */
+    border: 1px solid #8b0000;
+}
+
+.product-info h3 {
+    font-size: 20px; /* Slightly larger font */
+    margin-bottom: 15px;
+    color: #000; /* Change color to black */
+}
+
+.product-info p {
+    font-size: 18px;
+    font-weight: bold;
+    color: #000; /* Change color to black */
+}
+
+.product-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 15px; /* Increased gap between elements */
+    padding: 15px 10px; /* Added padding */
+}
+
+/* Input Styling */
+.product-item input[type="number"] {
+    width: 100%;
+    padding: 10px;
+    margin: 5px 0;
+    background-color: rgba(51, 51, 51, 0.8);
+    border: 1px solid #8b0000;
+    border-radius: 4px;
+    color: #e0e0e0;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+
+.product-item input[type="number"]:focus {
+    outline: none;
+    border-color: #ff4d4d;
+    box-shadow: 0 0 5px rgba(255, 77, 77, 0.5);
+    background-color: rgba(51, 51, 51, 0.95);
+}
+
+/* Button Container */
+.button-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px; /* Space between buttons */
+    margin-top: 15px; /* Space above button group */
+}
+
+/* Button Styling */
+.product-item button {
+    width: 100%;
+    padding: 12px 15px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: all 0.3s ease;
+}
+
+/* Update Button */
+.product-item button.update-btn {
+    background-color: #8b0000;
+    color: white;
+}
+
+.product-item button.update-btn:hover {
+    background-color: #ff4d4d;
+    transform: translateY(-2px);
+}
+
+/* Delete Button */
+.product-item button.delete-btn {
+    background-color: #333;
+    color: white;
+}
+
+.product-item button.delete-btn:hover {
+    background-color: #cc0000;
+    transform: translateY(-2px);
+}
+
+/* Active state for buttons */
+.product-item button:active {
+    transform: translateY(1px);
+}
+
+/* Stock and Price Input Styling */
+.product-item input[type="number"] {
+    width: calc(100% - 20px);
+    padding: 8px;
+    margin-bottom: 10px;
+    background-color: rgba(51, 51, 51, 0.8);
+    border: 1px solid #8b0000;
+    border-radius: 4px;
+    color: #e0e0e0;
+    font-size: 14px;
+}
+
+.product-item input[type="number"]:focus {
+    outline: none;
+    border-color: #ff4d4d;
+    box-shadow: 0 0 5px rgba(255, 77, 77, 0.5);
+}
+
+/* Add Product Button */
+#addProductBtn {
+    background-color: #8b0000;
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    margin-top: 20px;
+    transition: background-color 0.3s, transform 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: bold;
+}
+
+#addProductBtn:hover {
+    background-color: #ff4d4d;
+    transform: scale(1.05);
+}
+
+#addProductBtn:active {
+    transform: scale(0.98);
+}
+
+/* Button Container and Spacing */
+.qty-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px; /* Creates 10px space between buttons */
+    margin: 15px 0;
+}
+
+/* Button Styling */
+.qty-container button {
+    width: 100%;
+    padding: 12px 15px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: all 0.3s ease;
+}
+
+/* Add to Stock Button */
+.qty-container button:nth-child(2) {
+    background-color: #8b0000; /* Dark red */
+    color: white;
+}
+
+.qty-container button:nth-child(2):hover {
+    background-color: #ff4d4d; /* Lighter red on hover */
+}
+
+/* Remove from Stock Button */
+.qty-container button:nth-child(3) {
+    background-color: #333; /* Dark gray */
+    color: white;
+}
+
+.qty-container button:nth-child(3):hover {
+    background-color: #8b0000; /* Dark red on hover */
+}
+
+/* Update Price Container */
+.update-price {
+    margin-top: 15px;
+}
+
+.update-price button {
+    width: 100%;
+    padding: 12px 15px;
+    background-color: #8b0000;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: all 0.3s ease;
+    margin-top: 10px;
+}
+
+.update-price button:hover {
+    background-color: #ff4d4d;
+}
+
+/* Input Styling */
+.qty-container input[type="number"],
+.update-price input[type="number"] {
+    width: calc(100% - 20px);
+    padding: 10px;
+    background-color: rgba(51, 51, 51, 0.8);
+    border: 1px solid #8b0000;
+    border-radius: 4px;
+    color: #e0e0e0;
+    font-size: 14px;
+    margin-bottom: 5px;
+}
+
+.qty-container input[type="number"]:focus,
+.update-price input[type="number"]:focus {
+    outline: none;
+    border-color: #ff4d4d;
+    box-shadow: 0 0 5px rgba(255, 77, 77, 0.5);
+}
+
+*Filter Buttons */
+.filter-container {
+    display: flex;
+    justify-content: space-between;
+    margin: 30px 0 20px 0;
+    padding: 15px;
+    flex-wrap: wrap;
+    background: rgba(38, 38, 38, 0.7);
+    border-radius: 8px;
+    border: 1px solid #8b0000;
+}
+
+.filter-btn {
+    background-color: #1a1a1a;
+    color: #ff4d4d;
+    border: 2px solid #8b0000;
+    padding: 10px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 14px;
+    flex-grow: 1;
+    margin: 0 8px;
+    max-width: calc(16.666% - 16px);
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.filter-btn:first-child {
+    margin-left: 0;
+}
+
+.filter-btn:last-child {
+    margin-right: 0;
+}
+
+.filter-btn:hover {
+    background-color: #8b0000;
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.filter-btn.active {
+    background-color: #660000;
+    color: white;
+    border-color: #ff4d4d;
+    box-shadow: 0 0 10px rgba(255, 77, 77, 0.3);
+}
+
+/* Products container and heading styling */
+.products-container {
+    margin: 20px 0;
+}
+
+.products-container h2 {
+    font-size: 24px; /* Increased font size for better visibility */
+    margin-bottom: 35px; /* Increased space between heading and products */
+    padding: 0 10px; /* Match padding with other elements */
+    color: #e0e0e0; /* Light color for better contrast */
+    position: relative; /* For decorative elements if needed */
+    font-weight: 600; /* Slightly bolder text */
+}
+
+/* Optional: Add a subtle underline/decoration to the heading */
+.products-container h2::after {
+    content: '';
+    display: block;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(to right, #8b0000, transparent);
+    position: absolute;
+    bottom: -10px;
+    left: 0;
+}
+
+/* Responsive adjustments for filter buttons */
+@media (max-width: 768px) {
+    .filter-btn {
+        padding: 8px 12px;
+        font-size: 12px;
+        margin: 0 4px;
+    }
+    
+    .filter-container {
+        padding: 10px;
+        margin: 20px 0 15px 0;
+    }
+}
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 0;
+        }
+        .dashboard-container {
+            width: 80%;
+            margin: 0 auto;
+            padding-top: 20px;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 {
+            margin: 0;
+        }
+        .filter-container {
+            margin: 20px 0;
+        }
+        .filter-btn {
+            padding: 10px;
+            margin: 5px;
+            background-color: #ccc;
+            border: none;
+            cursor: pointer;
+        }
+        .filter-btn.active {
+            background-color: #007bff;
+            color: white;
+        }
+        .product-grid {
+            list-style-type: none;
+            padding: 0;
+        }
+        .product-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background-color: white;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+        }
+        .search-container input {
+            padding: 10px;
+            width: 200px;
+        }
+        .logout-btn {
+            background-color: #f44336;
+            color: white;
+            padding: 10px;
+            cursor: pointer;
+        }
+        </style>
+</head>
+<body>
+<div class="dashboard-container">
+    <header>
+        <h1>Manager Dashboard</h1>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </header>
+    
+    <div class="main-content">
+        <div class="products-container">
+            <h2>Available Products</h2>
+            <ul id="product-list" class="product-grid">
+                <?php while ($product = $products_result->fetch_assoc()): ?>
+                    <li class="product-item">
+                        <span style="color: #000;"><?php echo $product['product_name']; ?> (SKU: <?php echo $product['sku']; ?>)</span>
+                        <span style="color: #000;">₱<?php echo number_format($product['price'], 2); ?></span>
+                        <span style="color: #000;">Stock: <?php echo $product['stock_quantity']; ?> units</span>
+
+                        <!-- Buttons for manipulating stock and price -->
+                        <form method="post" style="display:inline-block;">
+                            <input type="hidden" name="product_id" value="<?php echo $product['product_id']; ?>">
+                            <input type="number" name="new_stock" value="<?php echo $product['stock_quantity']; ?>" min="0" required>
+                            <button type="submit" name="update_stock">Update Stock</button>
+                        </form>
+
+                        <form method="post" style="display:inline-block;">
+                            <input type="hidden" name="product_id" value="<?php echo $product['product_id']; ?>">
+                            <input type="number" name="new_price" value="<?php echo $product['price']; ?>" step="0.01" min="0" required>
+                            <button type="submit" name="update_price">Update Price</button>
+                        </form>
+                    </li>
+                <?php endwhile; ?>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    function logout() {
+        // Clear any session data, if necessary
+        localStorage.removeItem('cart');  // Example: remove cart data
+
+        // Redirect to login page
+        window.location.href = "login.html";
+    }
+</script>
+</body>
+</html>
+
+<?php
+// Close the connection
+$conn->close();
+?>

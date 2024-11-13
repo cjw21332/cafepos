@@ -193,3 +193,4 @@ document.addEventListener('DOMContentLoaded', function() {
     svg.innerHTML = '<g class="halloween -svg-group"><circle cx="50" cy="50" r="40" fill="orange" /><text x="50%" y="50%" text-anchor="middle" stroke="#51c5cf" stroke-width="1px" dy=".3em">🎃</text></g>';
     document.body.appendChild(svg);
 }); 
+
