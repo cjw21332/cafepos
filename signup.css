@@ -1,0 +1,306 @@
+/* Base styling */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #1a1a1a, #660000); /* Dark red and black gradient background */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    color: white;
+}
+
+.cafe-name {
+    text-align: center;
+    font-size: 2em; /* Larger font size for emphasis */
+    color: #ffcc00; /* Bright gold color for the cafe name */
+    margin-bottom: 10px; /* Space below the cafe name */
+}
+
+.auth-container {
+    width: 400px;
+    background: rgba(38, 38, 38, 0.7); /* Semi-transparent with dark overlay */
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(10px); /* Blurry background effect */
+    border: 2px solid #660000; /* Dark red border */
+    position: relative;
+}
+
+/* Glowing border effect */
+.auth-container::before {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: -3px;
+    right: -3px;
+    bottom: -3px;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 77, 77, 0.5); /* Soft red glow */
+    filter: blur(8px);
+    z-index: -1;
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 10px;
+    color: #ff4d4d;
+}
+
+.spacer {
+    height: 20px; /* Spacer to maintain distance without tagline */
+}
+
+h3 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #ff4d4d;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Input styling */
+input, select {
+    margin-bottom: 15px;
+    padding: 10px;
+    border: 1px solid #b30000;
+    border-radius: 5px;
+    background-color: rgba(51, 51, 51, 0.8); /* Transparent input background */
+    color: white;
+    width: 100%;
+    font-size: 1em;
+}
+
+/* Password field with eye icon styling */
+.password-field {
+    position: relative;
+}
+
+.password-field input {
+    width: 100%;
+}
+
+.toggle-visibility {
+    position: absolute;
+    right: 10px;
+    top: 35%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    font-size: 1.2em;
+    color: #ff4d4d; /* Dark red color to match theme */
+    transition: all 0.3s ease;
+    opacity: 0.8;
+}
+
+.toggle-visibility:hover {
+    color: #ff6666; /* Lighter red on hover */
+    opacity: 1;
+}
+
+.toggle-visibility.visible {
+    color: #cc0000; /* Darker red when password is visible */
+}
+
+button {
+    background-color: #ff4d4d;
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-bottom: 20px; /* Adds space between button and "Don't have an account" text */
+    border: 1px solid #b30000; /* Matching dark red border on button */
+}
+
+button:hover {
+    background-color: #cc0000;
+}
+
+.error {
+    color: #ff6666;
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+/* Additional spacing for link text */
+p {
+    text-align: center;
+    margin-top: 20px; /* Added 20px margin to increase space from button */
+}
+
+a {
+    color: #ff4d4d;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+/* Styling for the select dropdown */
+select {
+    margin-bottom: 15px;
+    padding: 10px;
+    border: 1px solid #b30000;
+    border-radius: 5px;
+    background-color: rgba(51, 51, 51, 0.8);
+    color: white;
+    width: 100%;
+    font-size: 1em;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url('data:image/svg+xml;utf8,<svg fill="white" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/><path d="M0 0h24v24H0z" fill="none"/></svg>');
+    background-repeat: no-repeat;
+    background-position: right 10px top 50%;
+}
+
+/* Styling for dropdown options */
+select option {
+    background-color: #1a1a1a !important; /* Dark background for options */
+    color: white !important;
+    padding: 10px !important;
+}
+
+/* Styling for the dropdown when opened */
+select:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(255, 77, 77, 0.5);
+    background-color: #1a1a1a;
+}
+
+/* Hover and active states for options */
+select option:hover,
+select option:focus,
+select option:active,
+select option:checked {
+    background: linear-gradient(135deg, #660000, #1a1a1a) !important;
+    background-color: #660000 !important;
+}
+
+/* For Webkit browsers (Chrome, Safari) */
+select::-webkit-listbox {
+    background-color: #1a1a1a !important;
+    color: white !important;
+}
+
+/* For Firefox */
+select:-moz-focusring {
+    color: transparent;
+    text-shadow: 0 0 0 white;
+}
+
+select::-moz-selection {
+    background-color: #660000;
+}
+
+/* Additional styling for better visibility */
+select option:not(:checked) {
+    background-color: #1a1a1a;
+}
+
+/* Styling for highlighted/selected option */
+select option:checked,
+select option[selected] {
+    background: linear-gradient(135deg, #660000, #1a1a1a) !important;
+    background-color: #660000 !important;
+    color: white !important;
+}
+
+/* Hover effect for the select element itself */
+select:hover {
+    background-color: rgba(102, 0, 0, 0.8);
+    cursor: pointer;
+}
+
+/* Active state when dropdown is open */
+select:active {
+    background-color: #1a1a1a;
+}
+
+/* Custom styling for the dropdown arrow */
+select {
+    background-image: url('data:image/svg+xml;utf8,<svg fill="white" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/><path d="M0 0h24v24H0z" fill="none"/></svg>');
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+}
+
+/* Add this to your existing signup.css */
+
+/* Create floating elements container */
+.floating-elements {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+    overflow: hidden;
+}
+
+/* Halloween Elements */
+/* Add glow effect to the elements */
+.floating-element {
+    text-shadow: 0 0 10px rgba(255, 77, 77, 0.5);
+    filter: drop-shadow(0 0 5px rgba(255, 77, 77, 0.3));
+}
+
+/* Add subtle rotation */
+@keyframes float-rotate {
+    0% {
+        transform: translateY(100vh) rotate(0deg);
+        opacity: 0;
+    }
+    10% { opacity: 0.15; }
+    90% { opacity: 0.15; }
+    100% {
+        transform: translateY(-100vh) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+.floating-element {
+    animation: float-rotate 15s linear infinite;
+}
+
+/* Add hover effect (even though pointer-events are none, this is for future reference) */
+.floating-element:hover {
+    animation-play-state: paused;
+    opacity: 0.5;
+}
+
+/* Different sizes for variety */
+.floating-element.small { font-size: 20px; }
+.floating-element.medium { font-size: 30px; }
+.floating-element.large { font-size: 40px; }
+
+/* Animation for floating effect */
+@keyframes float {
+    0% {
+        transform: translateY(100vh) rotate(0deg);
+        opacity: 0;
+    }
+    10% { opacity: 0.15; }
+    90% { opacity: 0.15; }
+    100% {
+        transform: translateY(-100vh) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+/* Different animation durations and delays */
+.delay-1 { animation-delay: -2s; }
+.delay-2 { animation-delay: -4s; }
+.delay-3 { animation-delay: -6s; }
+.delay-4 { animation-delay: -8s; }
+.delay-5 { animation-delay: -10s; }

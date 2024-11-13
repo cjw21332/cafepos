@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manager Dashboard</title>
+    <link rel="stylesheet" href="manager_dashboard.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <header>
+            <h1>Manager Dashboard</h1>
+            <button class="logout-btn">Logout</button>
+        </header>
+        
+        <div class="main-content">
+            <div class="filter-container">
+                <button class="filter-btn active" data-category="all">All</button>
+                <button class="filter-btn" data-category="main">Main Dishes</button>
+                <button class="filter-btn" data-category="sides">Sides</button>
+                <button class="filter-btn" data-category="beverages">Beverages</button>
+                <button class="filter-btn" data-category="desserts">Desserts</button>
+                <button class="filter-btn" data-category="bakery">Bakery</button>
+            </div>
+
+            <div class="search-container">
+                <input type="text" id="search-input" placeholder="Search by SKU or product name">
+            </div>
+
+            <div class="products-container">
+                <h2>Available Products</h2>
+                <ul id="product-list" class="product-grid"></ul>
+            </div>
+        </div>
+    </div>
+
+    <script src="manager_dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+/* Base styling */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #1a1a1a, #660000); /* Dark red and black gradient background */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    color: white;
+}
+
+.cafe-name {
+    text-align: center;
+    font-size: 2em; /* Larger font size for emphasis */
+    color: #ffcc00; /* Bright gold color for the cafe name */
+    margin-bottom: 10px; /* Space below the cafe name */
+}
+
+.auth-container {
+    width: 500px;
+    background: rgba(38, 38, 38, 0.7); /* Semi-transparent with dark overlay */
+    padding: 40px;
+    border-radius: 15px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(10px); /* Blurry background effect */
+    border: 2px solid #660000; /* Dark red border */
+    position: relative;
+}
+
+/* Glowing border effect */
+.auth-container::before {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: -3px;
+    right: -3px;
+    bottom: -3px;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 77, 77, 0.5); /* Soft red glow */
+    filter: blur(8px);
+    z-index: -1;
+}
+
+h2 {
+    text-align: center;
+    font-size: 2.5em;
+    margin-bottom: 20px;
+    color: #ff4d4d;
+}
+
+.spacer {
+    height: 20px; /* Spacer to maintain distance without tagline */
+}
+
+h3 {
+    text-align: center;
+    margin-bottom: 30px;
+    color: #ff4d4d;
+    font-size: 1.8em;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Input styling */
+input, select {
+    margin-bottom: 15px;
+    padding: 10px;
+    border: 1px solid #b30000;
+    border-radius: 5px;
+    background-color: rgba(51, 51, 51, 0.8); /* Transparent input background */
+    color: white;
+    width: 100%;
+    font-size: 1em;
+}
+
+/* Increase the size of input fields and buttons */
+input, select, button {
+    padding: 15px; /* Increased padding */
+    font-size: 1.1em; /* Larger font size */
+    margin-bottom: 20px; /* Increased margin between elements */
+}
+
+/* Password field with eye icon styling */
+.password-field {
+    position: relative;
+    margin-bottom: 20px;
+}
+
+.password-field input {
+    width: 100%;
+}
+
+.toggle-visibility {
+    position: absolute;
+    right: 15px;
+    top: 35%; /* Centered the icon in the corner */
+    transform: translateY(-50%);
+    cursor: pointer;
+    font-size: 1.4em;
+    color: #ff4d4d;
+}
+
+.toggle-visibility.visible {
+    color: #cc0000; /* Different color when password is visible */
+}
+
+button {
+    background-color: #ff4d4d;
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-bottom: 20px; /* Adds space between button and "Don't have an account" text */
+    border: 1px solid #b30000; /* Matching dark red border on button */
+}
+
+button:hover {
+    background-color: #cc0000;
+}
+
+.error {
+    color: #ff6666;
+    margin-bottom: 15px;
+    text-align: center;
+    font-size: 1.1em;
+}
+
+/* Additional spacing for link text */
+p {
+    text-align: center;
+    margin-top: 30px; /* Added 20px margin to increase space from button */
+    font-size: 1.1em; /* Larger font size */
+}
+
+a {
+    color: #ff4d4d;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+/* Popup styling */
+.popup {
+    display: none; /* Hidden by default */
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: rgba(51, 51, 51, 0.9); /* Semi-transparent dark background */
+    color: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+    z-index: 1000; /* On top of other elements */
+    text-align: center;
+}
+
+.popup button {
+    background-color: #ff4d4d;
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+.popup button:hover {
+    background-color: #cc0000;
+}
+
+/* Floating Elements Container */
+.floating-elements {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+    overflow: hidden;
+}
+
+/* Halloween Elements */
+.floating-element {
+    position: absolute;
+    opacity: 0.15;
+    color: #ff4d4d;
+    animation: float-rotate 15s linear infinite;
+    text-shadow: 0 0 10px rgba(255, 77, 77, 0.5);
+    filter: drop-shadow(0 0 5px rgba(255, 77, 77, 0.3));
+}
+
+/* Element Sizes */
+.floating-element.small { font-size: 24px; }
+.floating-element.medium { font-size: 36px; }
+.floating-element.large { font-size: 48px; }
+
+
+/* Animation Delays */
+.delay-1 { animation-delay: -2s; }
+.delay-2 { animation-delay: -4s; }
+.delay-3 { animation-delay: -6s; }
+.delay-4 { animation-delay: -8s; }
+.delay-5 { animation-delay: -10s; }
+
+/* Float and Rotate Animation */
+@keyframes float-rotate {
+    0% {
+        transform: translateY(120vh) rotate(0deg);
+        opacity: 0;
+    }
+    10% { opacity: 0.15; }
+    90% { opacity: 0.15; }
+    100% {
+        transform: translateY(-120vh) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+/* Hover Effect */
+.floating-element:hover {
+    animation-play-state: paused;
+    opacity: 0.5;
+}

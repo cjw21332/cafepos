@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - Cafe POS System</title>
+    <link rel="stylesheet" href="signup.css">
+    <script src="signup.js" defer></script>
+</head>
+<body>
+    <div class="auth-container">
+        <h2>Cafe Name</h2>
+        <div class="spacer"></div> <!-- Spacer to replace tagline -->
+        <h3>Sign Up</h3>
+        <form action="signup.php" method="POST" onsubmit="return validateSignup()">
+            <input type="text" name="username" placeholder="Username" required>
+            <input type="text" name="first_name" placeholder="First Name" required>
+            <input type="text" name="last_name" placeholder="Last Name" required>
+            <select name="role" required>
+                <option value="">Choose Role</option>
+                <option value="cashier">Cashier</option>
+                <option value="manager">Manager</option>
+            </select>
+            <div class="password-field">
+                <input type="password" id="password" name="password" placeholder="Password" required>
+                <span class="toggle-visibility" onclick="togglePasswordVisibility('password')">👁️</span>
+            </div>
+            <div class="password-field">
+                <input type="password" id="confirm_password" name="confirm_password" placeholder="Confirm Password" required>
+                <span class="toggle-visibility" onclick="togglePasswordVisibility('confirm_password')">👁️</span>
+            </div>
+            <div class="error" id="error"></div>
+            <button type="submit">Sign Up</button>
+            <div class="floating-elements">
+                <!-- First Column -->
+                <div class="floating-element small delay-1" style="left: 10%">💀</div>
+                <div class="floating-element medium delay-2" style="left: 10%">🦇</div>
+                <div class="floating-element large delay-3" style="left: 10%">👻</div>
+                
+                <!-- Second Column -->
+                <div class="floating-element medium delay-2" style="left: 30%">🕷️</div>
+                <div class="floating-element large delay-4" style="left: 30%">💀</div>
+                <div class="floating-element small delay-1" style="left: 30%">🎃</div>
+                
+                <!-- Third Column -->
+                <div class="floating-element large delay-3" style="left: 50%">👻</div>
+                <div class="floating-element small delay-5" style="left: 50%">🦇</div>
+                <div class="floating-element medium delay-2" style="left: 50%">💀</div>
+                
+                <!-- Fourth Column -->
+                <div class="floating-element medium delay-4" style="left: 70%">🎃</div>
+                <div class="floating-element large delay-1" style="left: 70%">🕷️</div>
+                <div class="floating-element small delay-3" style="left: 70%">👻</div>
+                
+                <!-- Fifth Column -->
+                <div class="floating-element large delay-5" style="left: 90%">🦇</div>
+                <div class="floating-element small delay-2" style="left: 90%">💀</div>
+                <div class="floating-element medium delay-4" style="left: 90%">🎃</div>
+            </div>
+        </form>
+        <p>Already have an account? <a href="login.html">Login</a></p>
+    </div>
+</body>
+</html>

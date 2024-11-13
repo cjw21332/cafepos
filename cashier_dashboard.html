@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cashier Dashboard</title>
+    <link rel="stylesheet" href="cashier_dashboard.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <header>
+            <h1>Cashier Dashboard</h1>
+            <a href="#" class="logout-btn">Logout</a>
+        </header>
+
+        <div class="filter-container">
+            <button class="filter-btn" data-category="all">All</button>
+            <button class="filter-btn" data-category="main">Main Dishes</button>
+            <button class="filter-btn" data-category="sides">Sides</button>
+            <button class="filter-btn" data-category="beverages">Beverages</button>
+            <button class="filter-btn" data-category="desserts">Desserts</button>
+            <button class="filter-btn" data-category="bakery">Bakery</button>
+        </div>
+        
+        <div class="main-content">
+            <div class="left-content">
+                <div class="search-container">
+                    <input type="text" id="search-input" placeholder="Search by SKU or product name">
+                </div>
+    
+                <div class="products-container">
+                    <h2>Available Products</h2>
+                    <ul id="product-list" class="product-grid"></ul>
+                </div>
+            </div>
+
+            <div class="halloween-background">
+                <svg class="halloween-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    <defs>
+                        <radialGradient id="spookyGradient" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
+                            <stop offset="0%" stop-color="#660000" />
+                            <stop offset="100%" stop-color="#1a0000" />
+                        </radialGradient>
+                    </defs>
+                    <rect width="100%" height="100%" fill="url(#spookyGradient)"/>
+                    <g class="halloween-symbols">
+                        <!-- Initial symbols -->
+                        <circle cx="25" cy="25" r="2" class="star" fill="#ff4d4d"/>
+                        <circle cx="75" cy="75" r="2" class="star" fill="#ff4d4d"/>
+                        <circle cx="50" cy="50" r="2" class="star" fill="#ff4d4d"/>
+                        <path d="M20,20 l5,-5 l5,5 l-5,-5 l5,-5" class="bat" fill="#ff4d4d"/>
+                        <path d="M70,70 l5,-5 l5,5 l-5,-5 l5,-5" class="bat" fill="#ff4d4d"/>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="right-content">
+                <div class="order-container">
+                    <h2>Order Summary</h2>
+                    <div class="order-list" id="order-summary"></div>
+                    <div class="order-details" id="order-details" style="display: none;">
+                        <div class="subtotal-line"></div>
+                        <div class="subtotal">
+                            <span>Subtotal:</span>
+                            <span id="subtotal-amount">₱0.00</span>
+                        </div>
+                    </div>
+                    <button id="checkout-btn">Checkout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="payment-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2 class="payment-label">Payment Details</h2>
+            
+            <div class="payment-section">
+                <label for="payment-method">Payment Method:</label>
+                <select id="payment-method">
+                    <option value="cash">Cash</option>
+                    <option value="online">Online</option>
+                    <option value="card">Card</option>
+                </select>
+    
+                <div id="cash-payment">
+                    <label for="amount-paid">Amount Paid:</label>
+                    <input type="number" id="amount-paid" placeholder="Enter amount" required>
+                </div>
+    
+                <div id="online-payment" style="display:none;">
+                    <label for="online-provider">Online Provider:</label>
+                    <select id="online-provider">
+                        <option value="provider1">GCASH</option>
+                        <option value="provider2">Maya</option>
+                    </select>
+                    <div id="qr-code-container"></div>
+                </div>
+    
+                <div id="card-payment" style="display:none;">
+                    <label for="card-number">Card Number:</label>
+                    <input type="text" id="card-number" placeholder="Enter card number" required>
+                    <label for="card-expiry">Expiry Date (MM/YY):</label>
+                    <input type="text" id="card-expiry" placeholder="MM/YY" required>
+                    <label for="card-cvc">CVC:</label>
+                    <input type="text" id="card-cvc" placeholder="CVC" required>
+                </div>
+    
+                <button id="process-payment-btn">Process Payment</button>
+            </div>
+    
+            <div class="receipt-section">
+                <h2 class="receipt-label">Receipt</h2>
+                <div id="payment-receipt"></div>
+                <button id="print-receipt-btn" style="display:none;">Print Receipt</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="cashier_dashboard.js"></script>
+</body>
+</html>
