@@ -8,7 +8,8 @@ PHP + MariaDB cafe point-of-sale (login/signup backed by DB; cashier and manager
 - `manager_dashboard.*` – inventory: today's sales, stock/price edits, restock, add/remove items, low-stock filter
 - `common.js` – shared 41-item catalog, totals math (20% discount then 12% VAT), toasts, modal
 - `styles.css` – single shared stylesheet (motion from transitions.dev modal/toast snippets)
-- `foods/` – product photos; items without a photo show an emoji tile
+- `foods/` – product photos for all 41 items (credits/licenses in `foods/CREDITS.md`); manager-added items require a photo upload
+- `logo.svg` – app logo and favicon
 - `database/cafe_pos.sql` – users table + seed accounts
 - `tests/totals.test.js` – `node tests/totals.test.js`
 - `legacy/` – unused PHP dashboard prototypes

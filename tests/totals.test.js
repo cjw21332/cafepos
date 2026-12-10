@@ -12,4 +12,16 @@ assert.strictEqual(computeTotals([]).total, 0);
 assert.strictEqual(new Set(DEFAULT_CATALOG.map(p => p.sku)).size, DEFAULT_CATALOG.length, 'duplicate SKU');
 assert.strictEqual(nextSku(DEFAULT_CATALOG), 'SKU042');
 assert.strictEqual(esc('<img onerror=x>'), '&lt;img onerror=x&gt;');
-console.log('totals tests passed');
+// Every menu item must ship with a real photo on disk.
+const fs = require('fs'), path = require('path');
+for (const p of DEFAULT_CATALOG) {
+    assert.ok(p.image && !p.emoji, `${p.name} has no photo`);
+    const file = path.join(__dirname, '..', p.image);
+    assert.ok(fs.existsSync(file), `${p.image} missing`);
+    const head = fs.readFileSync(file).subarray(0, 12);
+    const isImage = head[0] === 0xff && head[1] === 0xd8                       // JPEG
+        || head.toString('latin1', 8, 12) === 'WEBP'                          // WebP
+        || head.toString('latin1', 4, 12) === 'ftypavif';                     // AVIF (some originals are named .jpeg)
+    assert.ok(isImage, `${p.image} is not a photo`);
+}
+console.log('totals + photo tests passed');
