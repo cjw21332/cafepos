@@ -1,196 +1,145 @@
-// Product Data
-const products = [
-    { sku: 'SKU001', name: 'Burger', price: 99, qty: 30, image: 'foods/burger.jpeg', category: 'main' },
-    { sku: 'SKU002', name: 'Fries', price: 59, qty: 30, image: 'foods/fries.jpeg', category: 'sides' },
-    { sku: 'SKU003', name: 'Coffee', price: 75, qty: 30, image: 'foods/coffee.jpeg', category: 'beverages' },
-    { sku: 'SKU004', name: 'Pizza', price: 150, qty: 30, image: 'foods/pizza.jpeg', category: 'main' },
-    { sku: 'SKU005', name: 'Pasta', price: 120, qty: 30, image: 'foods/pasta.jpeg', category: 'main' },
-    { sku: 'SKU006', name: 'Ice Cream', price: 50, qty: 30, image: 'foods/ice_cream.jpeg', category: 'desserts' },
-    { sku: 'SKU007', name: 'Chicken Sandwich', price: 85, qty: 30, image: 'foods/chickensandwich.jpeg', category: 'main' },
-    { sku: 'SKU008', name: 'Soda', price: 30, qty: 30, image: 'foods/soda.jpeg', category: 'beverages' },
-    { sku: 'SKU009', name: 'Taco', price: 60, qty: 30, image: 'foods/taco.jpeg', category: 'main' },
-    { sku: 'SKU010', name: 'Salad', price: 70, qty: 30, image: 'foods/salad.jpeg', category: 'sides' },
-    { sku: 'SKU011', name: 'Milkshake', price: 80, qty: 30, image: 'foods/milkshake.jpeg', category: 'beverages' },
-    { sku: 'SKU012', name: 'Donut', price: 40, qty: 30, image: 'foods/donut.jpeg', category: 'desserts' },
-    { sku: 'SKU013', name: 'Croissant', price: 55, qty: 30, image: 'foods/croissant.jpeg', category: 'bakery' },
-    { sku: 'SKU014', name: 'Muffin', price: 45, qty: 30, image: 'foods/muffin.jpeg', category: 'desserts' },
-    { sku: 'SKU015', name: 'Pancakes', price: 70, qty: 30, image: 'foods/pancakes.jpeg', category: 'desserts' },
-    { sku: 'SKU016', name: 'Smoothie', price: 65, qty: 30, image: 'foods/smoothie.jpeg', category: 'beverages' },
-    { sku: 'SKU017', name: 'Wrap', price: 90, qty: 30, image: 'foods/wrap.jpeg', category: 'main' },
-    { sku: 'SKU018', name: 'Bagel', price: 50, qty: 30, image: 'foods/bagel.jpeg', category: 'bakery' },
-    { sku: 'SKU019', name: 'Hot Dog', price: 55, qty: 30, image: 'foods/hotdog.jpeg', category: 'main' },
-    { sku: 'SKU020', name: 'Nachos', price: 75, qty: 30, image: 'foods/nachos.jpeg', category: 'sides' }
-];
+// Manager inventory: edit stock and prices, add or remove menu items, see today's sales.
+let catalog = loadCatalog();
+let category = 'all';
 
-// Elements
-const productListElement = document.getElementById("product-list");
-const searchInput = document.getElementById("search-input");
-const filterButtons = document.querySelectorAll('.filter-btn');
+const $ = id => document.getElementById(id);
+const tbody = $('product-list');
+const searchInput = $('search-input');
+const addModal = createModal($('add-modal'));
+const catLabel = id => (CATEGORIES.find(c => c.id === id) || { label: id }).label;
 
-// Render products
-function renderProducts(productsToRender) {
-    productListElement.innerHTML = '';
-    productsToRender.forEach(product => {
-        const li = document.createElement("li");
-        li.className = "product-item";
-        li.innerHTML = `
-            <img src="${product.image}" alt="${product.name}">
-            <div class="product-info">
-                <h3>${product.name}</h3>
-                <p>₱<span id="price-${product.sku}">${product.price.toFixed(2)}</span></p>
-                <div class="qty-container">
-                    <input type="number" id="qty-${product.sku}" value="1" min="1" max="${product.qty}">
-                    <button onclick="addToStock('${product.sku}')">Add to Stock</button>
-                    <button onclick="removeFromStock('${product.sku}')">Remove from Stock</button>
-                </div>
-                <div class="update-price">
-                    <input type="number" id="update-price-${product.sku}" placeholder="New Price" min="0" step="0.01">
-                    <button onclick="updatePrice('${product.sku}')">Update Price</button>
-                </div>
-            </div>
-        `;
-        productListElement.appendChild(li);
-    });
+function status(p) {
+    if (p.qty <= 0) return '<span class="badge badge-danger">Out of stock</span>';
+    if (p.qty <= LOW_STOCK) return '<span class="badge badge-warn">Low stock</span>';
+    return '<span class="badge badge-ok">In stock</span>';
 }
 
-// Filter products based on category
-function filterProducts(category) {
-    const filteredProducts = category === 'all' 
-        ? products 
-        : products.filter(product => product.category === category);
-    renderProducts(filteredProducts);
+function renderKpis() {
+    const today = new Date().toDateString();
+    const sales = loadSales().filter(s => new Date(s.at).toDateString() === today);
+    $('kpi-revenue').textContent = peso(sales.reduce((t, s) => t + s.total, 0));
+    $('kpi-orders').textContent = sales.length;
+    $('kpi-items').textContent = catalog.length;
+    const low = catalog.filter(p => p.qty <= LOW_STOCK).length;
+    $('kpi-low').textContent = low;
+    $('kpi-low-card').classList.toggle('warn', low > 0);
 }
 
-// Initialize the product view with all products and set the 'All' button active
-function initializeProductView() {
-    filterButtons[0].classList.add('active'); // Set the first button (All) as active
-    renderProducts(products); // Render all products initially
-}
-
-// Call the initialize function when the page loads
-document.addEventListener('DOMContentLoaded', () => {
-    initializeProductView(); // Initialize product view
-    // Add event listeners to filter buttons
-    filterButtons.forEach(button => {
-        button.addEventListener('click', () => {
-            filterButtons.forEach(btn => btn.classList.remove('active'));
-            button.classList.add('active');
-            filterProducts(button.dataset.category);
-        });
-    });
-
-    // Search functionality
-    searchInput.addEventListener("keyup", function () {
-        const query = searchInput.value.toLowerCase();
-        const activeCategory = document.querySelector('.filter-btn.active').dataset.category;
-        const filteredProducts = products.filter(product => 
-            (activeCategory === 'all' || product.category === activeCategory) &&
-            (product.sku.toLowerCase ().includes(query) || product.name.toLowerCase().includes(query))
-        );
-        renderProducts(filteredProducts);
-    });
-});
-
-// Add to stock function
-function addToStock(sku) {
-    const qtyInput = document.getElementById(`qty-${sku}`);
-    const quantity = parseInt(qtyInput.value) || 1;
-    const product = products.find(p => p.sku === sku);
-    
-    product.qty += quantity; // Increase stock
-    alert(`Added ${quantity} of ${sku} to stock! Current stock: ${product.qty}`);
-    renderProducts(products); // Re-render products to update the stock display
-}
-
-// Remove from stock function
-function removeFromStock(sku) {
-    const qtyInput = document.getElementById(`qty-${sku}`);
-    const quantity = parseInt(qtyInput.value) || 1;
-    const product = products.find(p => p.sku === sku);
-    
-    if (quantity > product.qty) {
-        alert(`Cannot remove more than current stock (${product.qty}).`);
+function renderTable() {
+    const lowOnly = $('low-only').checked;
+    const items = catalog.filter(p => matchesFilter(p, category, searchInput.value) && (!lowOnly || p.qty <= LOW_STOCK));
+    $('product-count').textContent = `${items.length} of ${catalog.length} items`;
+    if (!items.length) {
+        tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state">No items match these filters.</div></td></tr>`;
         return;
     }
-
-    product.qty -= quantity; // Decrease stock
-    alert(`Removed ${quantity} of ${sku} from stock! Current stock: ${product.qty}`);
-    renderProducts(products); // Re-render products to update the stock display
+    tbody.innerHTML = items.map(p => `
+        <tr data-sku="${esc(p.sku)}">
+            <td><div class="inv-item"><div class="inv-thumb">${productThumb(p)}</div>
+                <div><div class="inv-name">${esc(p.name)}</div><div class="inv-sku">${esc(p.sku)}</div></div></div></td>
+            <td data-label="Category">${esc(catLabel(p.category))}</td>
+            <td data-label="Status">${status(p)}</td>
+            <td data-label="Stock"><div class="stock-edit">
+                <input class="input input-sm num" type="number" min="0" step="1" value="${p.qty}" data-field="qty" aria-label="Stock for ${esc(p.name)}">
+                <button type="button" class="btn btn-secondary" style="min-height:34px;padding:0 10px" data-act="restock" title="Add 10">+10</button>
+            </div></td>
+            <td data-label="Price"><div class="price-edit"><span aria-hidden="true">₱</span>
+                <input class="input input-sm num" type="number" min="0.01" step="0.01" value="${p.price}" data-field="price" aria-label="Price for ${esc(p.name)}">
+            </div></td>
+            <td><div class="row-actions">
+                <button type="button" class="btn btn-primary" style="min-height:34px" data-act="save" disabled>Save</button>
+                <button type="button" class="btn btn-danger" style="min-height:34px" data-act="delete" aria-label="Delete ${esc(p.name)}">Delete</button>
+            </div></td>
+        </tr>`).join('');
 }
 
-// Update price function
-function updatePrice(sku) {
-    const priceInput = document.getElementById(`update-price-${sku}`);
-    const newPrice = parseFloat(priceInput.value);
-    const product = products.find(p => p.sku === sku);
-    
-    if (!isNaN(newPrice) && newPrice > 0) {
-        product.price = newPrice; // Update product price
-        alert(`Updated price of ${product.name} to ₱${newPrice.toFixed(2)}`);
-        renderProducts(products); // Re-render products to reflect the new price
-    } else {
-        alert("Please enter a valid price.");
-    }
+function render() {
+    renderKpis();
+    renderTable();
 }
 
-// Search functionality
-searchInput.addEventListener('input', function() {
-    const filter = searchInput.value.toLowerCase();
-    const items = productListElement.getElementsByTagName("li");
+function commit(msg) {
+    saveCatalog(catalog);
+    render();
+    toast(msg, 'ok');
+}
 
-    for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        const productName = item.querySelector(".product-info h3").innerText.toLowerCase();
-        const productSKU = item.querySelector(".qty-container input").id.replace('qty-', '').toLowerCase();
+function rowDirty(tr) {
+    const p = catalog.find(x => x.sku === tr.dataset.sku);
+    const qty = tr.querySelector('[data-field="qty"]').value;
+    const price = tr.querySelector('[data-field="price"]').value;
+    const dirty = Number(qty) !== p.qty || Number(price) !== p.price;
+    tr.classList.toggle('is-dirty', dirty);
+    tr.querySelector('[data-act="save"]').disabled = !dirty;
+}
 
-        if (productName.includes(filter) || productSKU.includes(filter)) {
-            item.style.display = "";
-        } else {
-            item.style.display = "none";
-        }
+function saveRow(tr) {
+    const p = catalog.find(x => x.sku === tr.dataset.sku);
+    const qtyEl = tr.querySelector('[data-field="qty"]');
+    const priceEl = tr.querySelector('[data-field="price"]');
+    const qty = Number(qtyEl.value);
+    const price = round2(Number(priceEl.value));
+    if (!Number.isInteger(qty) || qty < 0) { toast('Stock must be a whole number, 0 or more', 'error'); qtyEl.focus(); return; }
+    if (!(price > 0)) { toast('Price must be more than ₱0', 'error'); priceEl.focus(); return; }
+    p.qty = qty;
+    p.price = price;
+    commit(`${p.name} updated`);
+}
+
+tbody.addEventListener('input', e => { const tr = e.target.closest('tr[data-sku]'); if (tr) rowDirty(tr); });
+tbody.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.matches('[data-field]')) saveRow(e.target.closest('tr'));
+});
+tbody.addEventListener('click', e => {
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const tr = btn.closest('tr');
+    const p = catalog.find(x => x.sku === tr.dataset.sku);
+    if (btn.dataset.act === 'save') saveRow(tr);
+    if (btn.dataset.act === 'restock') { p.qty += 10; commit(`${p.name} restocked to ${p.qty}`); }
+    if (btn.dataset.act === 'delete' && confirm(`Remove ${p.name} from the menu?`)) {
+        catalog = catalog.filter(x => x !== p);
+        commit(`${p.name} removed`);
     }
 });
 
-// Initialize
-renderProducts();
+// ---------- Add item ----------
+$('new-category').innerHTML = CATEGORIES.filter(c => c.id !== 'all').map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+$('add-btn').addEventListener('click', () => {
+    $('add-form').reset();
+    $('add-error').textContent = '';
+    if (category !== 'all') $('new-category').value = category;
+    addModal.open();
+});
+$('add-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('new-name').value.trim();
+    const price = round2(Number($('new-price').value));
+    const qty = Number($('new-qty').value);
+    let error = '';
+    if (!name) error = 'Enter a name.';
+    else if (catalog.some(p => p.name.toLowerCase() === name.toLowerCase())) error = 'An item with that name already exists.';
+    else if (!(price > 0)) error = 'Enter a price above ₱0.';
+    else if (!Number.isInteger(qty) || qty < 0) error = 'Opening stock must be a whole number, 0 or more.';
+    if (error) { $('add-error').textContent = error; return; }
+    catalog.push({ sku: nextSku(catalog), name, price, qty, category: $('new-category').value, emoji: $('new-emoji').value.trim() || '🍽️' });
+    addModal.close();
+    commit(`${name} added to the menu`);
+});
 
-document.addEventListener('DOMContentLoaded', function() {
-    const productGrid = document.querySelector('.product-grid');
-    const searchInput = document.querySelector('#searchInput');
-    const addProductBtn = document.querySelector('#addProductBtn');
+$('reset-btn').addEventListener('click', () => {
+    if (!confirm('Reset the menu, stock and prices to the defaults? Custom items will be removed.')) return;
+    catalog = resetCatalog();
+    render();
+    toast('Menu reset to defaults', 'ok');
+});
 
-    // Sample product data (replace with your actual data)
-    const products = [
-        { id: 1, name: "Coffee", price: 2.50, image: "coffee.jpg" },
-        { id: 2, name: "Tea", price: 2.00, image: "tea.jpg" },
-        { id: 3, name: "Croissant", price: 3.00, image: "croissant.jpg" },
-        // Add more products as needed
-    ];
-
-    function renderProducts(productsToRender) {
-        productGrid.innerHTML = '';
-        productsToRender.forEach(product => {
-            const productElement = document.createElement('div');
-            productElement.classList.add('product-item');
-            productElement.innerHTML = `
-                <img src="${product.image}" alt="${product.name}">
-                <div class="product-info">
-                    <h3>${product.name}</h3>
-                    <p>$${product.price.toFixed(2)}</p>
-                </div>
-                <button onclick="editProduct(${product.id})">Edit</button>
-            `;
-            productGrid.appendChild(productElement);
-        });
-    }
-
-    // Initial render
-    renderProducts(products);
-
-    // Background effects
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute('class', 'halloween-svg');
-    svg.innerHTML = '<g class="halloween -svg-group"><circle cx="50" cy="50" r="40" fill="orange" /><text x="50%" y="50%" text-anchor="middle" stroke="#51c5cf" stroke-width="1px" dy=".3em">🎃</text></g>';
-    document.body.appendChild(svg);
-}); 
-
+// ---------- Init ----------
+renderCategoryChips($('category-chips'), category, c => { category = c; renderTable(); });
+searchInput.addEventListener('input', renderTable);
+$('low-only').addEventListener('change', renderTable);
+window.addEventListener('storage', e => {
+    if (e.key === CATALOG_KEY) catalog = loadCatalog();
+    if (e.key === CATALOG_KEY || e.key === SALES_KEY) render();
+});
+render();

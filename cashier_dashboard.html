@@ -3,121 +3,126 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cashier Dashboard</title>
-    <link rel="stylesheet" href="cashier_dashboard.css">
+    <title>Register · Café POS</title>
+    <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="dashboard-container">
-        <header>
-            <h1>Cashier Dashboard</h1>
-            <a href="#" class="logout-btn">Logout</a>
-        </header>
+<div class="app">
+    <header class="topbar">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">☕</span><span class="brand-name">Café POS</span></div>
+        <span class="role-pill">Cashier</span>
+        <span class="spacer"></span>
+        <span class="clock num" id="clock"></span>
+        <button type="button" class="btn btn-ghost" data-logout>Log out</button>
+    </header>
 
-        <div class="filter-container">
-            <button class="filter-btn" data-category="all">All</button>
-            <button class="filter-btn" data-category="main">Main Dishes</button>
-            <button class="filter-btn" data-category="sides">Sides</button>
-            <button class="filter-btn" data-category="beverages">Beverages</button>
-            <button class="filter-btn" data-category="desserts">Desserts</button>
-            <button class="filter-btn" data-category="bakery">Bakery</button>
+    <div class="pos-layout">
+        <main class="pos-main">
+            <div class="toolbar">
+                <label class="search">
+                    <span class="sr-only">Search menu</span>
+                    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input class="input" type="search" id="search-input" placeholder="Search name or SKU" autocomplete="off">
+                    <kbd aria-hidden="true">/</kbd>
+                </label>
+                <div class="chips" id="category-chips" role="group" aria-label="Filter by category"></div>
+            </div>
+            <div class="section-title"><h2>Menu</h2><span class="count" id="product-count"></span></div>
+            <ul class="product-grid" id="product-list"></ul>
+        </main>
+
+        <aside class="order-panel" id="order-panel" aria-label="Current order">
+            <div class="order-head">
+                <h2>Current order</h2>
+                <button type="button" class="btn btn-ghost" id="clear-order" disabled>Clear</button>
+            </div>
+            <div class="order-lines" id="order-lines"></div>
+            <div class="order-foot">
+                <div class="totals num">
+                    <div><span>Subtotal</span><span id="t-subtotal">₱0.00</span></div>
+                    <div class="disc-row" id="t-disc-row" hidden><span>Senior/PWD discount</span><span id="t-discount"></span></div>
+                    <div><span>VAT (12%)</span><span id="t-vat">₱0.00</span></div>
+                    <div class="grand"><span>Total</span><span id="t-total">₱0.00</span></div>
+                </div>
+                <button type="button" class="btn btn-primary btn-lg btn-block" id="checkout-btn" disabled>Charge ₱0.00</button>
+            </div>
+        </aside>
+    </div>
+
+    <button type="button" class="mobile-cart-bar" id="mobile-cart-bar" data-empty="true">
+        <span id="mobile-cart-count">0 items</span><span id="mobile-cart-total">₱0.00 →</span>
+    </button>
+</div>
+
+<div class="modal-root" id="payment-modal" hidden>
+    <div class="modal t-modal" role="dialog" aria-modal="true" aria-labelledby="payment-title">
+        <div class="modal-head">
+            <h2 id="payment-title">Take payment</h2>
+            <button type="button" class="icon-btn modal-close" data-close aria-label="Close">✕</button>
         </div>
-        
-        <div class="main-content">
-            <div class="left-content">
-                <div class="search-container">
-                    <input type="text" id="search-input" placeholder="Search by SKU or product name">
-                </div>
-    
-                <div class="products-container">
-                    <h2>Available Products</h2>
-                    <ul id="product-list" class="product-grid"></ul>
-                </div>
+
+        <div class="modal-body" id="pay-step">
+            <div class="amount-due"><div class="lbl">Amount due</div><div class="val num" id="amount-due">₱0.00</div></div>
+
+            <div class="segmented" role="radiogroup" aria-label="Payment method" id="method-group">
+                <button type="button" role="radio" data-method="cash" aria-checked="true">Cash</button>
+                <button type="button" role="radio" data-method="online" aria-checked="false">E-wallet</button>
+                <button type="button" role="radio" data-method="card" aria-checked="false">Card</button>
             </div>
 
-            <div class="halloween-background">
-                <svg class="halloween-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-                    <defs>
-                        <radialGradient id="spookyGradient" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
-                            <stop offset="0%" stop-color="#660000" />
-                            <stop offset="100%" stop-color="#1a0000" />
-                        </radialGradient>
-                    </defs>
-                    <rect width="100%" height="100%" fill="url(#spookyGradient)"/>
-                    <g class="halloween-symbols">
-                        <!-- Initial symbols -->
-                        <circle cx="25" cy="25" r="2" class="star" fill="#ff4d4d"/>
-                        <circle cx="75" cy="75" r="2" class="star" fill="#ff4d4d"/>
-                        <circle cx="50" cy="50" r="2" class="star" fill="#ff4d4d"/>
-                        <path d="M20,20 l5,-5 l5,5 l-5,-5 l5,-5" class="bat" fill="#ff4d4d"/>
-                        <path d="M70,70 l5,-5 l5,5 l-5,-5 l5,-5" class="bat" fill="#ff4d4d"/>
-                    </g>
-                </svg>
+            <div data-pane="cash">
+                <div class="field">
+                    <label class="label" for="amount-paid">Cash received</label>
+                    <input class="input num" type="number" id="amount-paid" inputmode="decimal" min="0" step="0.01" placeholder="0.00" autofocus>
+                </div>
+                <div class="tender-chips" id="tender-chips"></div>
+                <div class="change-line num" id="change-line" hidden><span id="change-label">Change</span><span id="change-amount"></span></div>
             </div>
 
-            <div class="right-content">
-                <div class="order-container">
-                    <h2>Order Summary</h2>
-                    <div class="order-list" id="order-summary"></div>
-                    <div class="order-details" id="order-details" style="display: none;">
-                        <div class="subtotal-line"></div>
-                        <div class="subtotal">
-                            <span>Subtotal:</span>
-                            <span id="subtotal-amount">₱0.00</span>
-                        </div>
+            <div data-pane="online" hidden>
+                <div class="provider-row" role="radiogroup" aria-label="E-wallet provider" id="provider-group">
+                    <button type="button" role="radio" data-provider="GCash" aria-checked="true">GCash</button>
+                    <button type="button" role="radio" data-provider="Maya" aria-checked="false">Maya</button>
+                </div>
+                <div class="qr" id="qr-code-container"></div>
+                <p class="hint" style="text-align:center;margin-top:8px">Ask the customer to scan, then confirm once paid.</p>
+            </div>
+
+            <div data-pane="card" hidden>
+                <div class="field">
+                    <label class="label" for="card-number">Card number</label>
+                    <input class="input num" id="card-number" inputmode="numeric" autocomplete="off" placeholder="1234 5678 9012 3456" maxlength="19">
+                </div>
+                <div class="row-2" style="margin-top:14px">
+                    <div class="field">
+                        <label class="label" for="card-expiry">Expiry (MM/YY)</label>
+                        <input class="input num" id="card-expiry" inputmode="numeric" autocomplete="off" placeholder="MM/YY" maxlength="5">
                     </div>
-                    <button id="checkout-btn">Checkout</button>
+                    <div class="field">
+                        <label class="label" for="card-cvc">CVC</label>
+                        <input class="input num" id="card-cvc" inputmode="numeric" autocomplete="off" placeholder="123" maxlength="4">
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
-    
-    <div id="payment-modal" class="modal">
-        <div class="modal-content">
-            <span class="close-btn">&times;</span>
-            <h2 class="payment-label">Payment Details</h2>
-            
-            <div class="payment-section">
-                <label for="payment-method">Payment Method:</label>
-                <select id="payment-method">
-                    <option value="cash">Cash</option>
-                    <option value="online">Online</option>
-                    <option value="card">Card</option>
-                </select>
-    
-                <div id="cash-payment">
-                    <label for="amount-paid">Amount Paid:</label>
-                    <input type="number" id="amount-paid" placeholder="Enter amount" required>
-                </div>
-    
-                <div id="online-payment" style="display:none;">
-                    <label for="online-provider">Online Provider:</label>
-                    <select id="online-provider">
-                        <option value="provider1">GCASH</option>
-                        <option value="provider2">Maya</option>
-                    </select>
-                    <div id="qr-code-container"></div>
-                </div>
-    
-                <div id="card-payment" style="display:none;">
-                    <label for="card-number">Card Number:</label>
-                    <input type="text" id="card-number" placeholder="Enter card number" required>
-                    <label for="card-expiry">Expiry Date (MM/YY):</label>
-                    <input type="text" id="card-expiry" placeholder="MM/YY" required>
-                    <label for="card-cvc">CVC:</label>
-                    <input type="text" id="card-cvc" placeholder="CVC" required>
-                </div>
-    
-                <button id="process-payment-btn">Process Payment</button>
-            </div>
-    
-            <div class="receipt-section">
-                <h2 class="receipt-label">Receipt</h2>
-                <div id="payment-receipt"></div>
-                <button id="print-receipt-btn" style="display:none;">Print Receipt</button>
-            </div>
-        </div>
-    </div>
 
-    <script src="cashier_dashboard.js"></script>
+            <div class="alert alert-error" id="pay-error" role="alert"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-primary btn-lg" id="process-payment-btn">Complete payment</button>
+            </div>
+        </div>
+
+        <div class="modal-body" id="receipt-step" hidden>
+            <div class="success-banner">✓ <span id="success-text">Payment complete</span></div>
+            <div class="receipt" id="receipt-print"></div>
+            <div class="modal-actions split">
+                <button type="button" class="btn btn-secondary" id="print-receipt-btn">Print receipt</button>
+                <button type="button" class="btn btn-primary" id="new-order-btn">New order</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="common.js"></script>
+<script src="cashier_dashboard.js"></script>
 </body>
 </html>

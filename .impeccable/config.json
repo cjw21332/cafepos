@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "login.html"
+        ],
+        "createdAt": "2026-12-10T15:12:35.051Z",
+        "reason": "user confirmed: picked 'Warm café light' (cream/espresso palette) in the direction question"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "signup.html"
+        ],
+        "createdAt": "2026-12-10T15:12:35.323Z",
+        "reason": "user confirmed: picked 'Warm café light' (cream/espresso palette) in the direction question"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "cashier_dashboard.html"
+        ],
+        "createdAt": "2026-12-10T15:12:35.575Z",
+        "reason": "user confirmed: picked 'Warm café light' (cream/espresso palette) in the direction question"
+      }
+    ]
+  }
+}

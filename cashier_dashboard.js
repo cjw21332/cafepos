@@ -1,587 +1,363 @@
-// Product Data
-const products = [
-    { sku: 'SKU001', name: 'Burger', price: 99, qty: 30, image: 'foods/burger.jpeg', category: 'main' },
-    { sku: 'SKU002', name: 'Fries', price: 59, qty: 30, image: 'foods/fries.jpeg', category: 'sides' },
-    { sku: 'SKU003', name: 'Coffee', price: 75, qty: 30, image: 'foods/coffee.jpeg', category: 'beverages' },
-    { sku: 'SKU004', name: 'Pizza', price: 150, qty: 30, image: 'foods/pizza.jpeg', category: 'main' },
-    { sku: 'SKU005', name: 'Pasta', price: 120, qty: 30, image: 'foods/pasta.jpeg', category: 'main' },
-    { sku: 'SKU006', name: 'Ice Cream', price: 50, qty: 30, image: 'foods/ice_cream.jpeg', category: 'desserts' },
-    { sku: 'SKU007', name: 'Chicken Sandwich', price: 85, qty: 30, image: 'foods/chickensandwich.jpeg', category: 'main' },
-    { sku: 'SKU008', name: 'Soda', price: 30, qty: 30, image: 'foods/soda.jpeg', category: 'beverages' },
-    { sku: 'SKU009', name: 'Taco', price: 60, qty: 30, image: 'foods/taco.jpeg', category: 'main' },
-    { sku: 'SKU010', name: 'Salad', price: 70, qty: 30, image: 'foods/salad.jpeg', category: 'sides' },
-    { sku: 'SKU011', name: 'Milkshake', price: 80, qty: 30, image: 'foods/milkshake.jpeg', category: 'beverages' },
-    { sku: 'SKU012', name: 'Donut', price: 40, qty: 30, image: 'foods/donut.jpeg', category: 'desserts' },
-    { sku: 'SKU013', name: 'Croissant', price: 55, qty: 30, image: 'foods/croissant.jpeg', category: 'bakery' },
-    { sku: 'SKU014', name: 'Muffin', price: 45, qty: 30, image: 'foods/muffin.jpeg', category: 'desserts' },
-    { sku: 'SKU015', name: 'Pancakes', price: 70, qty: 30, image: 'foods/pancakes.jpeg', category: 'desserts' },
-    { sku: 'SKU016', name: 'Smoothie', price: 65, qty: 30, image: 'foods/smoothie.jpeg', category: 'beverages' },
-    { sku: 'SKU017', name: 'Wrap', price: 90, qty: 30, image: 'foods/wrap.jpeg', category: 'main' },
-    { sku: 'SKU018', name: 'Bagel', price: 50, qty: 30, image: 'foods/bagel.jpeg', category: 'bakery' },
-    { sku: 'SKU019', name: 'Hot Dog', price: 55, qty: 30, image: 'foods/hotdog.jpeg', category: 'main' },
-    { sku: 'SKU020', name: 'Nachos', price: 75, qty: 30, image: 'foods/nachos.jpeg', category: 'sides' }
-];
+// Cashier register: tap items to add, adjust in the order panel, take payment, print receipt.
+let catalog = loadCatalog();
+let cart = []; // { sku, name, price, qty, disc }
+let category = 'all';
+let method = 'cash';
+let provider = 'GCash';
+let lastSale = null;
 
-// Initialize order array
-let order = [];
+const $ = id => document.getElementById(id);
+const productList = $('product-list');
+const orderLines = $('order-lines');
+const searchInput = $('search-input');
+const modal = createModal($('payment-modal'));
 
-// Elements
-const productListElement = document.getElementById("product-list");
-const orderSummaryElement = document.getElementById("order-summary");
-const totalPriceElement = document.createElement("div");
-const checkoutButton = document.getElementById("checkout-btn");
-const paymentModal = document.getElementById("payment-modal");
-const closeModalButton = document.querySelector(".close-btn");
-const amountPaidInput = document.getElementById("amount-paid");
-const showReceiptButton = document.getElementById("show-receipt-btn");
-const paymentReceiptElement = document.getElementById("payment-receipt");
-const printReceiptButton = document.getElementById("print-receipt-btn");
-const searchInput = document.getElementById("search-input");
-const paymentMethodSelect = document.getElementById("payment-method");
-const cashPaymentDiv = document.getElementById("cash-payment");
-const onlinePaymentDiv = document.getElementById("online-payment");
-const cardPaymentDiv = document.getElementById("card-payment");
-const onlineProviderSelect = document.getElementById("online-provider");
-const cardNumberInput = document.getElementById("card-number");
-const cardExpiryInput = document.getElementById("card-expiry");
-const cardCvcInput = document.getElementById("card-cvc");
-const processPaymentBtn = document.getElementById("process-payment-btn");
+const findProduct = sku => catalog.find(p => p.sku === sku);
+const cartQty = sku => (cart.find(l => l.sku === sku) || { qty: 0 }).qty;
 
-// Append total price element to order summary
-totalPriceElement.className = "total-price";
-orderSummaryElement.appendChild(totalPriceElement);
-
-function renderProducts(filteredProducts = products) {
-    productListElement.innerHTML = ''; // Clear the product list before rendering
-    filteredProducts.forEach(product => {
-        const li = document.createElement("li");
-        li.className = "product-item";
-        li.innerHTML = `
-            <img src="${product.image}" alt="${product.name}">
-            <div class="product-info">
-                <h3>${product.name}</h3>
-                <p>₱${product.price.toFixed(2)}</p>
-                <div class="qty-container">
-                    <input type="number" id="qty-${product.sku}" value="1" min="1" max="${product.qty}">
-                    <button onclick="addToOrder('${product.sku}')">Add to Order</button>
-                    <button onclick="removeFromOrder('${product.sku}')">Remove from Order</button>
+// ---------- Menu ----------
+function renderProducts() {
+    const items = catalog.filter(p => matchesFilter(p, category, searchInput.value));
+    $('product-count').textContent = `${items.length} item${items.length === 1 ? '' : 's'}`;
+    if (!items.length) {
+        productList.innerHTML = `<li class="empty-state" style="grid-column:1/-1"><div class="big">🔍</div>No items match “${esc(searchInput.value)}”.</li>`;
+        return;
+    }
+    productList.innerHTML = items.map(p => {
+        const left = p.qty - cartQty(p.sku);
+        const inCart = cartQty(p.sku);
+        const stockCls = left <= 0 ? 'out' : left <= LOW_STOCK ? 'low' : '';
+        const stockTxt = p.qty <= 0 ? 'Sold out' : left <= 0 ? 'All in order' : `${left} left`;
+        return `<li>
+            <button type="button" class="product-card" data-sku="${esc(p.sku)}" ${left <= 0 ? 'disabled' : ''}
+                aria-label="Add ${esc(p.name)}, ${peso(p.price)}${inCart ? `, ${inCart} in order` : ''}">
+                <div class="thumb">${productThumb(p)}</div>
+                ${inCart ? `<span class="in-cart-badge">${inCart}</span>` : ''}
+                <div class="product-body">
+                    <span class="product-name">${esc(p.name)}</span>
+                    <span class="product-meta"><span class="price num">${peso(p.price)}</span><span class="stock ${stockCls}">${stockTxt}</span></span>
                 </div>
-            </div>
-        `;
-        productListElement.appendChild(li);
-    });
+            </button>
+        </li>`;
+    }).join('');
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    renderProducts(); // Render all products on page load
+productList.addEventListener('click', e => {
+    const card = e.target.closest('.product-card');
+    if (card) addToOrder(card.dataset.sku);
 });
 
-function logout() {
-    window.location.href = "login.html"; // Redirect to logout.php to destroy session
-}
-
-// Event listener for logout button
-const logoutBtn = document.querySelector('.logout-btn');
-logoutBtn.addEventListener('click', function (event) {
-    event.preventDefault(); // Prevent default link behavior
-    logout(); // Call logout function
-});
-
-function updateOrderSummary() {
-    const orderSummaryElement = document.getElementById("order-summary");
-    const orderDetailsElement = document.getElementById("order-details");
-    const checkoutButton = document.getElementById("checkout-btn");
-    
-    orderSummaryElement.innerHTML = ''; // Clear the current summary
-    
-    if (order.length === 0) {
-        orderDetailsElement.style.display = 'none';
-        checkoutButton.disabled = true;
-        orderSummaryElement.innerHTML = '<div class="empty-order">No items in order</div>';
+function addToOrder(sku, amount = 1) {
+    const p = findProduct(sku);
+    if (!p) return;
+    const line = cart.find(l => l.sku === sku);
+    const current = line ? line.qty : 0;
+    if (current + amount > p.qty) {
+        toast(`Only ${p.qty} ${p.name} in stock`, 'error');
         return;
     }
-
-    order.forEach(item => {
-        const orderItem = document.createElement("div");
-        orderItem.className = "order-item";
-        const displayedPrice = item.discountedPrice ? item.discountedPrice : item.price; // Use discounted price if available
-
-        orderItem.innerHTML = `
-            <div class="order-item-details">
-                <span class="order-item-name">${item.name}</span>
-                <span class="order-item-quantity">x${item.quantity}</span>
-                <span class="order-item-price">₱${(displayedPrice * item.quantity).toFixed(2)}</span> <!-- Update total price based on quantity -->
-            </div>
-            <div class="qty-discount-container">
-                <input type="number" id="qty-${item.sku}" value="${item.quantity}" min="1" max="${item.qty}" onchange="updateQuantity('${item.sku}')">
-                <select id="discount-${item.sku}" onchange="updateDiscount('${item.sku}')">
-                    <option value="0" ${item.discountedPrice ? (item.discountedPrice === item.price ? 'selected' : '') : 'selected'}>No Discount (0%)</option>
-                    <option value="20" ${item.discountedPrice && item.discountedPrice < item.price ? 'selected' : ''}>Discount (20%)</option>
-                </select>
-            </div>
-        `;
-        orderSummaryElement.appendChild(orderItem);
-    });
-
-    // Calculate and display subtotal
-    const subtotal = order.reduce((total, item) => {
-        const itemTotal = (item.discountedPrice ? item.discountedPrice : item.price) * item.quantity; // Use discounted price if available
-        return total + itemTotal;
-    }, 0);
-    document.getElementById("subtotal-amount").textContent = `₱${subtotal.toFixed(2)}`;
-    
-    // Show order details and enable checkout
-    orderDetailsElement.style.display = 'block';
-    checkoutButton.disabled = false;
+    if (line) line.qty += amount;
+    else cart.push({ sku, name: p.name, price: p.price, qty: amount, disc: false });
+    render();
 }
 
-// Add to order function (update existing function)
-function addToOrder(sku) {
-    const product = products.find(p => p.sku === sku);
-    const qtyInput = document.getElementById(`qty-${sku}`);
-    const quantity = parseInt(qtyInput.value) || 1; // Get the quantity from input
-    const item = order.find(i => i.sku === sku);
+// ---------- Order panel ----------
+function renderOrder() {
+    const t = computeTotals(cart);
+    const count = cart.reduce((n, l) => n + l.qty, 0);
 
-    if (item) {
-        item.quantity += quantity; // Increase existing item's quantity
+    if (!cart.length) {
+        orderLines.innerHTML = `<div class="empty-state"><div class="big">🧾</div>No items yet.<br>Tap a menu item to add it.</div>`;
     } else {
-        order.push({ ...product, quantity }); // Add new item to the order
+        orderLines.innerHTML = cart.map(l => {
+            const p = findProduct(l.sku);
+            const gross = l.price * l.qty;
+            const net = l.disc ? gross * (1 - DISCOUNT_RATE) : gross;
+            return `<div class="order-line" data-sku="${esc(l.sku)}">
+                <div class="order-line-top">
+                    <div><div class="order-line-name">${esc(l.name)}</div><div class="order-line-unit num">${peso(l.price)} each</div></div>
+                    <div class="order-line-total num">${peso(net)}${l.disc ? `<s>${peso(gross)}</s>` : ''}</div>
+                </div>
+                <div class="order-line-controls">
+                    <div class="stepper">
+                        <button type="button" data-act="dec" aria-label="Decrease ${esc(l.name)}">−</button>
+                        <output class="num" aria-live="polite">${l.qty}</output>
+                        <button type="button" data-act="inc" aria-label="Increase ${esc(l.name)}" ${p && l.qty >= p.qty ? 'disabled' : ''}>+</button>
+                    </div>
+                    <button type="button" class="disc-toggle" data-act="disc" aria-pressed="${l.disc}">Senior/PWD −20%</button>
+                    <button type="button" class="remove-btn" data-act="remove" aria-label="Remove ${esc(l.name)}">Remove</button>
+                </div>
+            </div>`;
+        }).join('');
     }
 
-    updateOrderSummary(); // Update the order summary
-    showNotification(`Added ${quantity} ${product.name} to order`); // Optional notification
+    $('t-subtotal').textContent = peso(t.subtotal);
+    $('t-disc-row').hidden = !t.discount;
+    $('t-discount').textContent = '−' + peso(t.discount);
+    $('t-vat').textContent = peso(t.vat);
+    $('t-total').textContent = peso(t.total);
+    $('checkout-btn').textContent = `Charge ${peso(t.total)}`;
+    $('checkout-btn').disabled = !cart.length;
+    $('clear-order').disabled = !cart.length;
+    $('mobile-cart-bar').dataset.empty = !cart.length;
+    $('mobile-cart-count').textContent = `${count} item${count === 1 ? '' : 's'} · View order`;
+    $('mobile-cart-total').textContent = `${peso(t.total)} →`;
 }
 
-// Remove from order function (update existing function)
-function removeFromOrder(sku) {
-    const product = products.find(p => p.sku === sku);
-    const qtyInput = document.getElementById(`qty-${sku}`);
-    const quantity = parseInt(qtyInput.value) || 1;
-    const item = order.find(i => i.sku === sku);
+orderLines.addEventListener('click', e => {
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const sku = btn.closest('.order-line').dataset.sku;
+    const line = cart.find(l => l.sku === sku);
+    switch (btn.dataset.act) {
+        case 'inc': addToOrder(sku); return;
+        case 'dec': line.qty -= 1; if (line.qty <= 0) cart = cart.filter(l => l !== line); break;
+        case 'remove': cart = cart.filter(l => l !== line); break;
+        case 'disc': line.disc = !line.disc; break;
+    }
+    render();
+});
 
-    if (item) {
-        if (item.quantity > quantity) {
-            item.quantity -= quantity;
-        } else {
-            order = order.filter(i => i.sku !== sku);
+$('clear-order').addEventListener('click', () => {
+    if (!cart.length || !confirm('Clear the current order?')) return;
+    cart = [];
+    render();
+});
+
+$('mobile-cart-bar').addEventListener('click', () => $('order-panel').scrollIntoView({ behavior: 'smooth' }));
+
+function render() {
+    renderProducts();
+    renderOrder();
+}
+
+// ---------- Payment ----------
+function setMethod(m) {
+    method = m;
+    document.querySelectorAll('#method-group [data-method]').forEach(b => b.setAttribute('aria-checked', b.dataset.method === m));
+    document.querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== m; });
+    $('pay-error').textContent = '';
+    if (m === 'online') renderQr();
+    const first = document.querySelector(`[data-pane="${m}"] input`);
+    if (first) first.focus();
+}
+
+function renderQr() {
+    const t = computeTotals(cart);
+    const data = encodeURIComponent(`${provider}|CAFEPOS|${t.total.toFixed(2)}`);
+    $('qr-code-container').innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${data}" alt="${esc(provider)} payment QR code for ${peso(t.total)}">`;
+}
+
+function tenderOptions(total) {
+    const opts = [total, Math.ceil(total / 50) * 50, Math.ceil(total / 100) * 100, 500, 1000]
+        .filter(v => v >= total);
+    return [...new Set(opts.map(round2))].slice(0, 4);
+}
+
+function updateChange() {
+    const total = computeTotals(cart).total;
+    const raw = $('amount-paid').value;
+    const paid = parseFloat(raw);
+    const line = $('change-line');
+    $('pay-error').textContent = '';
+    $('amount-paid').removeAttribute('aria-invalid');
+    line.hidden = raw === '' || isNaN(paid);
+    if (line.hidden) return;
+    const diff = round2(paid - total);
+    line.classList.toggle('short', diff < 0);
+    $('change-label').textContent = diff < 0 ? 'Still due' : 'Change';
+    $('change-amount').textContent = peso(Math.abs(diff));
+}
+
+$('checkout-btn').addEventListener('click', openPayment);
+
+function openPayment() {
+    if (!cart.length) return;
+    const total = computeTotals(cart).total;
+    $('amount-due').textContent = peso(total);
+    $('amount-paid').value = '';
+    ['card-number', 'card-expiry', 'card-cvc'].forEach(id => { $(id).value = ''; });
+    $('tender-chips').innerHTML = tenderOptions(total).map((v, i) =>
+        `<button type="button" data-tender="${v}">${i === 0 ? 'Exact ' : ''}${peso(v)}</button>`).join('');
+    $('pay-step').hidden = false;
+    $('receipt-step').hidden = true;
+    $('payment-title').textContent = 'Take payment';
+    updateChange();
+    setMethod('cash');
+    modal.open({ onClose: () => { if (lastSale) startNewOrder(); } });
+}
+
+$('method-group').addEventListener('click', e => {
+    const b = e.target.closest('[data-method]');
+    if (b) setMethod(b.dataset.method);
+});
+$('provider-group').addEventListener('click', e => {
+    const b = e.target.closest('[data-provider]');
+    if (!b) return;
+    provider = b.dataset.provider;
+    document.querySelectorAll('#provider-group [data-provider]').forEach(x => x.setAttribute('aria-checked', x === b));
+    renderQr();
+});
+$('tender-chips').addEventListener('click', e => {
+    const b = e.target.closest('[data-tender]');
+    if (!b) return;
+    $('amount-paid').value = b.dataset.tender;
+    updateChange();
+});
+$('amount-paid').addEventListener('input', updateChange);
+$('amount-paid').addEventListener('keydown', e => { if (e.key === 'Enter') processPayment(); });
+$('card-number').addEventListener('input', e => {
+    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
+});
+$('card-expiry').addEventListener('input', e => {
+    const d = e.target.value.replace(/\D/g, '').slice(0, 4);
+    e.target.value = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+});
+$('card-cvc').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
+
+function cardType(num) {
+    return { 4: 'Visa', 5: 'Mastercard', 3: 'American Express' }[num.charAt(0)] || 'Card';
+}
+
+function cardError() {
+    const num = $('card-number').value.replace(/\s/g, '');
+    const exp = $('card-expiry').value;
+    const cvc = $('card-cvc').value;
+    if (!/^\d{15,16}$/.test(num)) return ['card-number', 'Enter a valid 15–16 digit card number.'];
+    const m = exp.match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
+    if (!m) return ['card-expiry', 'Enter the expiry as MM/YY.'];
+    const now = new Date();
+    if (new Date(2000 + +m[2], +m[1], 0) < new Date(now.getFullYear(), now.getMonth(), 1)) return ['card-expiry', 'This card has expired.'];
+    if (!/^\d{3,4}$/.test(cvc)) return ['card-cvc', 'Enter the 3–4 digit CVC.'];
+    return null;
+}
+
+$('process-payment-btn').addEventListener('click', processPayment);
+
+function processPayment() {
+    const t = computeTotals(cart);
+    const err = $('pay-error');
+    document.querySelectorAll('#pay-step [aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
+    let payment;
+
+    if (method === 'cash') {
+        const paid = round2(parseFloat($('amount-paid').value));
+        if (isNaN(paid) || paid < t.total) {
+            err.textContent = isNaN(paid) ? 'Enter the cash received.' : `Cash is ${peso(t.total - paid)} short.`;
+            $('amount-paid').setAttribute('aria-invalid', 'true');
+            $('amount-paid').focus();
+            return;
         }
-        updateOrderSummary();
-        showNotification(`Removed ${quantity} ${product.name} from order`);
-    }
-}
-
-// Optional: Add a notification function
-function showNotification(message) {
-    // You can implement a notification system here
-    console.log(message); // For now, just log to console
-}
-
-// Initialize order summary
-document.addEventListener('DOMContentLoaded', () => {
-    updateOrderSummary();
-});
-
-// Event listeners for modal
-checkoutButton.onclick = function() {
-    paymentModal.style.display = "block";
-};
-
-closeModalButton.onclick = function() {
-    paymentModal.style.display = "none";
-};
-
-showReceiptButton.onclick = function() {
-    const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
-    const vat = subtotal * 0.12;
-    const grandTotal = subtotal + vat;
-    const amountPaid = parseFloat(amountPaidInput.value);
-
-    if (amountPaid < grandTotal) {
-        alert("Amount paid must be at least equal to the grand total.");
-        return;
-    }
-
-    const cashierName = "Cashier Name";
-    const currentDate = new Date();
-    const orderNumber = Math.floor(Math.random() * 10000);
-    const orderTime = currentDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    paymentReceiptElement.innerHTML = `
-        <div class="receipt">
-            <h1>CAFE</h1>
-            <div class="receipt-user">
-                User: ${cashierName}
-            </div>
-            <div class="receipt-date">
-                Date: ${currentDate.toLocaleDateString()}
-            </div>
-            <div class="receipt-order-info">
-                <span>Order #: ${orderNumber}</span>
-                <span>Time: ${orderTime}</span>
-            </div>
-            <div class="receipt-items">
-                ${order.map(item => `
-                    <div class="receipt-item">
-                        <span>${item.name}</span>
-                        <span>${item.quantity}</span>
-                        <span>₱${(item.price).toFixed(2)}</span>
-                        <span>₱${(item.price * item.quantity).toFixed(2)}</span>
-                    </div>`).join('')}
-            </div>
-            <div class="receipt-total">
-                <span>Subtotal:</span>
-                <span>₱${subtotal.toFixed(2)}</span>
-            </div>
-            <div class="receipt-total">
-                <span>VAT (12%):</span>
-                <span>₱${vat.toFixed(2)}</span>
-            </div>
-            <div class="receipt-total">
-                <span>Total:</span>
-                <span>₱${grandTotal.toFixed(2)}</span>
-            </div>
-            <div class="receipt-total">
-                <span>Amount Paid:</span>
-                <span>₱${amountPaid.toFixed(2)}</span>
-            </div>
-            <div class="receipt-total">
-                <span>Change:</span>
-                <span>₱${(amountPaid - grandTotal).toFixed(2)}</span>
-            </div>
-        </div>
-    `;
-    printReceiptButton.style.display = "block";
-};
-
-// Print receipt function
-printReceiptButton.onclick = function() {
-    window.print();
-};
-
-// Search functionality
-searchInput.addEventListener("keyup", () => {
-    const activeCategoryButton = document.querySelector('.filter-btn.active');
-    const category = activeCategoryButton ? activeCategoryButton.dataset.category : 'all';
-    filterProducts(category);
-});
-
-// Initial render
-renderProducts();
-
-document.addEventListener('DOMContentLoaded', function() {
-    const svg = document.querySelector('.halloween-svg');
-    const symbolsGroup = svg.querySelector('.halloween-symbols');
-
-    function createRandomSymbol() {
-        const randomType = Math.random() > 0.5 ? 'star' : 'bat';
-        const element = document.createElementNS("http://www.w3.org/2000/svg", 
-            randomType === 'star' ? 'circle' : 'path');
-        
-        const x = Math.random() * 100;
-        const y = Math.random() * 100;
-        
-        if (randomType === 'star') {
-            element.setAttribute('cx', x);
-            element.setAttribute('cy', y);
-            element.setAttribute('r', Math.random() * 2 + 1);
-            element.setAttribute('fill', '#ff4d4d');
-            element.classList.add('star');
-        } else {
-            element.setAttribute('d', `M${x},${y} l5,-5 l5,5 l-5,-5 l5,-5`);
-            element.setAttribute('fill', '#ff4d4d');
-            element.classList.add('bat');
+        payment = { method: 'Cash', paid, change: round2(paid - t.total) };
+    } else if (method === 'online') {
+        payment = { method: provider, paid: t.total, change: 0, ref: txnNo() };
+    } else {
+        const problem = cardError();
+        if (problem) {
+            err.textContent = problem[1];
+            $(problem[0]).setAttribute('aria-invalid', 'true');
+            $(problem[0]).focus();
+            return;
         }
-        
-        symbolsGroup.appendChild(element);
-        
-        // Remove the element after animation
-        setTimeout(() => {
-            if (symbolsGroup.contains(element)) {
-                symbolsGroup.removeChild(element);
-            }
-        }, 8000);
+        const num = $('card-number').value.replace(/\s/g, '');
+        payment = { method: `${cardType(num)} •••• ${num.slice(-4)}`, paid: t.total, change: 0, ref: txnNo() };
     }
-
-    // Create new symbols periodically
-    setInterval(createRandomSymbol, 1000);
-
-    // Create initial batch of symbols
-    for (let i = 0; i < 10; i++) {
-        createRandomSymbol();
-    }
-});
-
-// Add category property to each product
-products.forEach(product => {
-    if (['Burger', 'Pizza', 'Pasta', 'Chicken Sandwich', 'Taco', 'Wrap', 'Hot Dog'].includes(product.name)) {
-        product.category = 'main';
-    } else if (['Fries', 'Salad', 'Nachos'].includes(product.name)) {
-        product.category = 'sides';
-    } else if (['Coffee', 'Soda', 'Milkshake', 'Smoothie'].includes(product.name)) {
-        product.category = 'beverages';
-    } else if (['Ice Cream', 'Donut', 'Muffin', 'Pancakes'].includes(product.name)) {
-        product.category = 'desserts';
-    } else if (['Croissant', 'Bagel'].includes(product.name)) {
-        product.category = 'bakery';
-    }
-});
-
-const filterButtons = document.querySelectorAll('.filter-btn');
-    // Event listeners for filter buttons
-filterButtons.forEach(button => {
-    button.addEventListener('click', () => {
-        filterButtons.forEach(btn => btn.classList.remove('active'));
-        button.classList.add('active');
-        filterProducts(button.dataset.category);
-    });
-});
-
-// Filter products based on category
-function filterProducts(category) {
-    const query = searchInput.value.toLowerCase();
-    const filteredProducts = products.filter(product =>
-        (category === 'all' || product.category === category) &&
-        (product.sku.toLowerCase().includes(query) || product.name.toLowerCase().includes(query))
-    );
-    renderProducts(filteredProducts);
+    err.textContent = '';
+    completeSale(t, payment);
 }
 
-// Add event listeners to filter buttons
-filterButtons.forEach(button => {
-    button.addEventListener('click', () => {
-        filterButtons.forEach(btn => btn.classList.remove('active'));
-        button.classList.add('active');
-        filterProducts(button.dataset.category);
-    });
-});
-
-// Modify the existing search functionality to work with filters
-searchInput.addEventListener("keyup", function () {
-    const query = searchInput.value.toLowerCase();
-    const activeCategory = document.querySelector('.filter-btn.active').dataset.category;
-    const filteredProducts = products.filter(product => 
-        (activeCategory === 'all' || product.category === activeCategory) &&
-        (product.sku.toLowerCase().includes(query) || product.name.toLowerCase().includes(query))
-    );
-    renderProducts(filteredProducts);
-});
-
-// Call this function to initialize the view with all products and 'All' button active
-function initializeProductView() {
-    filterButtons[0].classList.add('active'); // Set the first button (All) as active
-    renderProducts(products); // Render all products initially
+function txnNo() {
+    return 'TXN' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
 }
 
-// Call the initialize function when the page loads
-document.addEventListener('DOMContentLoaded', initializeProductView);
-
-// Add this function to handle payment method change
-paymentMethodSelect.addEventListener('change', function() {
-    cashPaymentDiv.style.display = 'none';
-    onlinePaymentDiv.style.display = 'none';
-    cardPaymentDiv.style.display = 'none';
-
-    switch(this.value) {
-        case 'cash':
-            cashPaymentDiv.style.display = 'block';
-            break;
-        case 'online':
-            onlinePaymentDiv.style.display = 'block';
-            break;
-        case 'card':
-            cardPaymentDiv.style.display = 'block';
-            break;
-    }
-});
-
-// Add this function to handle online payment provider change
-onlineProviderSelect.addEventListener('change', function() {
-    // In a real application, you would call an API to get the QR code
-    // For this example, we'll just use a placeholder image
-    qrCodeContainer.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${this.value}_payment" alt="${this.value} QR Code">`;
-});
-
-// Add this function to handle card number input
-cardNumberInput.addEventListener('input', function() {
-    // Basic card type detection based on first digit
-    const firstDigit = this.value.charAt(0);
-    let cardType = 'Unknown';
-    if (firstDigit === '4') cardType = 'Visa';
-    else if (firstDigit === '5') cardType = 'MasterCard';
-    else if (firstDigit === '3') cardType = 'American Express';
-    console.log('Card Type:', cardType);
-});
-
-// Modify the existing showReceiptButton.onclick function
-showReceiptButton.onclick = function() {
-    // ... (keep existing code)
-
-    const paymentMethod = paymentMethodSelect.value;
-    let paymentDetails = '';
-    let transactionNo = '';
-
-    if (paymentMethod === 'cash') {
-        paymentDetails = `Cash Payment: ₱${amountPaid.toFixed(2)}`;
-    } else if (paymentMethod === 'online') {
-        const provider = onlineProviderSelect.value;
-        transactionNo = generateTransactionNo();
-        paymentDetails = `${provider.toUpperCase()} Payment\nTransaction No: ${transactionNo}`;
-    } else if (paymentMethod === 'card') {
-        const cardNumber = cardNumberInput.value;
-        const cardType = getCardType(cardNumber);
-        transactionNo = generateTransactionNo();
-        paymentDetails = `${cardType} Card Payment\nCard Number: **** **** **** ${cardNumber.slice(-4)}\nTransaction No: ${transactionNo}`;
-    }
-
-    // Add payment details to the receipt
-    paymentReceiptElement.innerHTML += `
-        <div class="receipt-payment-details">
-            <h3>Payment Details</h3>
-            <pre>${paymentDetails}</pre>
-        </div>
-    `;
-
-    printReceiptButton.style.display = "block";
-};
-
-// Add these utility functions
-function generateTransactionNo() {
-    return 'TXN' + Math.random().toString(36).substr(2, 9).toUpperCase();
-}
-
-function getCardType(cardNumber) {
-    const firstDigit = cardNumber.charAt(0);
-    if (firstDigit === '4') return 'Visa';
-    if (firstDigit === '5') return 'MasterCard';
-    if (firstDigit === '3') return 'American Express';
-    return 'Unknown';
-}
-
-// Modify the existing checkout button onclick function
-checkoutButton.onclick = function() {
-    paymentModal.style.display = "block";
-    // Reset payment method to cash
-    paymentMethodSelect.value = 'cash';
-    cashPaymentDiv.style.display = 'block';
-    onlinePaymentDiv.style.display = 'none';
-    cardPaymentDiv.style.display = 'none';
-};
-
-// Process payment button functionality
-processPaymentBtn.onclick = function() {
-    const paymentMethod = paymentMethodSelect.value;
-    let paymentSuccessful = false;
-    const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
-    const vat = subtotal * 0.12;
-    const grandTotal = subtotal + vat;
-    const amountPaid = parseFloat(amountPaidInput.value);
-
-    if (paymentMethod === 'cash') {
-        if (amountPaid >= grandTotal) {
-            paymentSuccessful = true;
-        } else {
-            alert("Insufficient payment amount. Please enter a valid amount.");
-        }
-    } else if (paymentMethod === 'online') {
-        const provider = onlineProviderSelect.value;
-        if (provider) {
-            paymentSuccessful = true; // Assume payment is successful after provider selection
-        } else {
-            alert("Please select an online payment provider.");
-        }
-    } else if (paymentMethod === 'card') {
-        const cardNumber = cardNumberInput.value;
-        const cardExpiry = cardExpiryInput.value;
-        const cardCvc = cardCvcInput.value;
-
-        if (validateCardDetails(cardNumber, cardExpiry, cardCvc)) {
-            paymentSuccessful = true;
-        } else {
-            alert("Invalid card details. Please check your information.");
+function completeSale(totals, payment) {
+    // Re-read stock so changes made in the manager tab are not overwritten.
+    const fresh = loadCatalog();
+    for (const l of cart) {
+        const p = fresh.find(x => x.sku === l.sku);
+        if (!p || p.qty < l.qty) {
+            $('pay-error').textContent = `Not enough ${l.name} left in stock. Adjust the order and try again.`;
+            catalog = fresh;
+            render();
+            return;
         }
     }
+    cart.forEach(l => { fresh.find(x => x.sku === l.sku).qty -= l.qty; });
+    saveCatalog(fresh);
+    catalog = fresh;
 
-    if (paymentSuccessful) {
-        // Show receipt section and generate receipt
-        generateReceipt(subtotal, vat, grandTotal, amountPaid);
-        paymentReceiptElement.style.display = 'block'; // Show receipt section
-        printReceiptButton.style.display = "block"; // Show print button
+    const now = new Date();
+    lastSale = {
+        id: String(loadSales().length + 1).padStart(5, '0'),
+        at: now.toISOString(),
+        items: cart.map(l => ({ sku: l.sku, name: l.name, qty: l.qty, unit: l.price, disc: l.disc })),
+        ...totals,
+        ...payment,
+    };
+    recordSale(lastSale);
+    showReceipt(lastSale);
+}
+
+function showReceipt(s) {
+    const d = new Date(s.at);
+    $('receipt-print').innerHTML = `
+        <h3>CAFÉ POS</h3>
+        <div class="center">Official Receipt</div>
+        <div class="center">${d.toLocaleDateString('en-PH')} ${d.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' })} · Order #${esc(s.id)}</div>
+        <hr>
+        ${s.items.map(i => `
+            <div class="r"><span>${i.qty} × ${esc(i.name)}</span><span>${peso(i.unit * i.qty)}</span></div>
+            ${i.disc ? `<div class="r sub"><span>Senior/PWD 20%</span><span>−${peso(i.unit * i.qty * DISCOUNT_RATE)}</span></div>` : ''}`).join('')}
+        <hr>
+        <div class="r"><span>Subtotal</span><span>${peso(s.subtotal)}</span></div>
+        ${s.discount ? `<div class="r"><span>Discount</span><span>−${peso(s.discount)}</span></div>` : ''}
+        <div class="r"><span>VAT 12%</span><span>${peso(s.vat)}</span></div>
+        <div class="r bold"><span>TOTAL</span><span>${peso(s.total)}</span></div>
+        <hr>
+        <div class="r"><span>${esc(s.method)}</span><span>${peso(s.paid)}</span></div>
+        ${s.method === 'Cash' ? `<div class="r"><span>Change</span><span>${peso(s.change)}</span></div>` : ''}
+        ${s.ref ? `<div class="r"><span>Ref</span><span>${esc(s.ref)}</span></div>` : ''}
+        <hr>
+        <div class="center">Thank you, come again!</div>`;
+    $('success-text').textContent = s.method === 'Cash' ? `Paid · Give change ${peso(s.change)}` : `Paid via ${s.method}`;
+    $('payment-title').textContent = 'Receipt';
+    $('pay-step').hidden = true;
+    $('receipt-step').hidden = false;
+    $('new-order-btn').focus();
+}
+
+$('print-receipt-btn').addEventListener('click', () => window.print());
+$('new-order-btn').addEventListener('click', () => modal.close());
+
+function startNewOrder() {
+    lastSale = null;
+    cart = [];
+    render();
+    toast('Sale saved · ready for next order', 'ok');
+    searchInput.focus();
+}
+
+// ---------- Init ----------
+renderCategoryChips($('category-chips'), category, c => { category = c; renderProducts(); });
+searchInput.addEventListener('input', renderProducts);
+searchInput.addEventListener('keydown', e => {
+    // Enter adds the first match: fast keyboard ordering by SKU or name.
+    if (e.key !== 'Enter') return;
+    const first = productList.querySelector('.product-card:not(:disabled)');
+    if (first) { addToOrder(first.dataset.sku); searchInput.select(); }
+});
+// Pick up stock changes made in the manager dashboard in another tab.
+window.addEventListener('storage', e => {
+    if (e.key === CATALOG_KEY) {
+        catalog = loadCatalog();
+        cart.forEach(l => { const p = findProduct(l.sku); if (p) { l.price = p.price; l.name = p.name; } });
+        render();
     }
-};
+});
 
-// Function to validate card details
-function validateCardDetails(cardNumber, expiry, cvc) {
-    const isValidCardNumber = /^\d{16}$/.test(cardNumber);
-    const isValidExpiry = /^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry);
-    const isValidCvc = /^\d{3,4}$/.test(cvc);
-    return isValidCardNumber && isValidExpiry && isValidCvc;
+function tick() {
+    $('clock').textContent = new Date().toLocaleString('en-PH', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 }
-
-// Function to generate receipt
-function generateReceipt(subtotal, vat, grandTotal, amountPaid) {
-    const cashierName = "Cashier Name"; // Replace with actual cashier name if available
-    const currentDate = new Date();
-    const orderNumber = Math.floor(Math.random() * 10000);
-    const orderTime = currentDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    paymentReceiptElement.innerHTML = `
-        <div class="receipt">
-            <h1>CAFE</h1>
-            <div class="receipt-user">:User  ${cashierName}</div>
-            <div class="receipt-date">Date: ${currentDate.toLocaleDateString()}</div>
-            <div class="receipt-order-info">
-                <span>Order #: ${orderNumber}</span>
-                <span>Time: ${orderTime}</span>
-            </div>
-            <div class="receipt-items">
-                ${order.map(item => `
-                    <div class="receipt-item">
-                        <span>${item.name}</span>
-                        <span>${item.quantity}</span>
-                        <span>₱${(item.price).toFixed(2)}</span>
-                        <span>₱${(item.price * item.quantity).toFixed(2)}</span>
-                    </div>`).join('')}
-            </div>
-            <div class="receipt-total"><span>Total:</span><span>₱${grandTotal.toFixed(2)}</span></div>
-            <div class="receipt-paid"><span>Amount Paid:</span><span>₱${amountPaid.toFixed(2)}</span></div>
-            <div class="receipt-change"><span>Change:</span><span>₱${(amountPaid - grandTotal).toFixed(2)}</span></div>
-        </div>
-    `;
-}
-
-// Print receipt functionality
-printReceiptButton.onclick = function() {
-    window.print();
-};
-
-function updateQuantity(sku) {
-    const qtyInput = document.getElementById(`qty-${sku}`);
-    const newQuantity = parseInt(qtyInput.value) || 1; // Get the new quantity, default to 1 if invalid
-    const item = order.find(i => i.sku === sku);
-
-    if (item) {
-        item.quantity = newQuantity; // Update the item's quantity
-    }
-
-    updateOrderSummary(); // Recalculate and update the order summary
-}
-
-function updateDiscount(sku) {
-    const item = order.find(i => i.sku === sku);
-    const discountSelect = document.getElementById(`discount-${sku}`);
-    const discountPercentage = parseFloat(discountSelect.value) || 0; // Get discount percentage
-
-    // Update the item's price based on the selected discount
-    if (item) {
-        if (discountPercentage === 20) {
-            item.discountedPrice = item.price * (1 - discountPercentage / 100); // Apply discount
-        } else {
-            item.discountedPrice = item.price; // Revert to original price
-        }
-    }
-
-    // Update the selected value of the discount dropdown
-    discountSelect.value = discountPercentage;
-
-    updateOrderSummary(); // Recalculate subtotal whenever discount is updated
-}
+tick();
+setInterval(tick, 30000);
+render();
