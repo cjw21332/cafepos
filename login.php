@@ -1,15 +1,10 @@
 <?php
 session_start();
 
-// Database connection
-$host = 'localhost'; // Your MySQL host
-$dbname = 'cafe_pos'; // Your database name
-$username = 'root'; // Database username
-$password = ''; // Database password
+require __DIR__ . '/db.php';
 
 try {
-    $pdo = new PDO("mysql:host=$host;dbname=$dbname", $username, $password);
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo = db();
 
     // Insert pre-made accounts if they don't exist
     $users = [
@@ -40,7 +35,9 @@ try {
 
         // Verify the password
         if ($user && $user['password'] == $password) {
+            session_regenerate_id(true);
             $_SESSION['role'] = $user['role'];
+            $_SESSION['username'] = $username;
 
             // Redirect based on role
             if ($user['role'] == 'manager') {

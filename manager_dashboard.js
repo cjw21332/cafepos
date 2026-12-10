@@ -1,5 +1,7 @@
-// Manager inventory: edit stock and prices, add or remove menu items, see today's sales.
-let catalog = loadCatalog();
+// Manager inventory: edit stock and prices, add or remove menu items, see today's sales (all stored in MySQL).
+let catalog = [];
+let summary = null;
+let loaded = false;
 let category = 'all';
 
 const $ = id => document.getElementById(id);
@@ -15,10 +17,10 @@ function status(p) {
 }
 
 function renderKpis() {
-    const today = new Date().toDateString();
-    const sales = loadSales().filter(s => new Date(s.at).toDateString() === today);
-    $('kpi-revenue').textContent = peso(sales.reduce((t, s) => t + s.total, 0));
-    $('kpi-orders').textContent = sales.length;
+    if (summary) {
+        $('kpi-revenue').textContent = peso(summary.revenue);
+        $('kpi-orders').textContent = summary.orders;
+    }
     $('kpi-items').textContent = catalog.length;
     const low = catalog.filter(p => p.qty <= LOW_STOCK).length;
     $('kpi-low').textContent = low;
@@ -26,6 +28,7 @@ function renderKpis() {
 }
 
 function renderTable() {
+    if (!loaded) return;
     const lowOnly = $('low-only').checked;
     const items = catalog.filter(p => matchesFilter(p, category, searchInput.value) && (!lowOnly || p.qty <= LOW_STOCK));
     $('product-count').textContent = `${items.length} of ${catalog.length} items`;
@@ -58,9 +61,34 @@ function render() {
     renderTable();
 }
 
-function commit(msg) {
-    if (saveCatalog(catalog)) toast(msg, 'ok');
+async function load() {
+    try {
+        const [p, s] = await Promise.all([api('products'), api('summary')]);
+        catalog = p.products;
+        summary = s;
+        loaded = true;
+        render();
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state">${esc(e.message)}</div></td></tr>`;
+    }
+}
+
+async function refreshSummary() {
+    try { summary = await api('summary'); renderKpis(); } catch (e) { /* keep last numbers */ }
+}
+
+// Replace one product in the list with the server's copy and re-render.
+function applyProduct(updated) {
+    const i = catalog.findIndex(x => x.sku === updated.sku);
+    if (i >= 0) catalog[i] = updated; else catalog.push(updated);
     render();
+}
+
+async function run(btn, fn) {
+    if (btn) btn.disabled = true;
+    try { await fn(); }
+    catch (e) { toast(e.message, 'error'); }
+    finally { if (btn && btn.isConnected) btn.disabled = false; }
 }
 
 function rowDirty(tr) {
@@ -73,16 +101,17 @@ function rowDirty(tr) {
 }
 
 function saveRow(tr) {
-    const p = catalog.find(x => x.sku === tr.dataset.sku);
     const qtyEl = tr.querySelector('[data-field="qty"]');
     const priceEl = tr.querySelector('[data-field="price"]');
     const qty = Number(qtyEl.value);
     const price = round2(Number(priceEl.value));
     if (!Number.isInteger(qty) || qty < 0) { toast('Stock must be a whole number, 0 or more', 'error'); qtyEl.focus(); return; }
     if (!(price > 0)) { toast('Price must be more than ₱0', 'error'); priceEl.focus(); return; }
-    p.qty = qty;
-    p.price = price;
-    commit(`${p.name} updated`);
+    run(tr.querySelector('[data-act="save"]'), async () => {
+        const { product } = await api('update_product', { sku: tr.dataset.sku, qty, price });
+        applyProduct(product);
+        toast(`${product.name} updated`, 'ok');
+    });
 }
 
 tbody.addEventListener('input', e => { const tr = e.target.closest('tr[data-sku]'); if (tr) rowDirty(tr); });
@@ -96,11 +125,17 @@ tbody.addEventListener('click', e => {
     const p = catalog.find(x => x.sku === tr.dataset.sku);
     if (btn.dataset.act === 'save') saveRow(tr);
     if (btn.dataset.act === 'photo') { photoTarget = p.sku; $('row-photo').value = ''; $('row-photo').click(); }
-    if (btn.dataset.act === 'restock') { p.qty += 10; commit(`${p.name} restocked to ${p.qty}`); }
-    if (btn.dataset.act === 'delete' && confirm(`Remove ${p.name} from the menu?`)) {
-        catalog = catalog.filter(x => x !== p);
-        commit(`${p.name} removed`);
-    }
+    if (btn.dataset.act === 'restock') run(btn, async () => {
+        const { product } = await api('restock', { sku: p.sku, amount: 10 });
+        applyProduct(product);
+        toast(`${product.name} restocked to ${product.qty}`, 'ok');
+    });
+    if (btn.dataset.act === 'delete' && confirm(`Remove ${p.name} from the menu? Past sales keep their records.`)) run(btn, async () => {
+        await api('delete_product', { sku: p.sku });
+        catalog = catalog.filter(x => x.sku !== p.sku);
+        render();
+        toast(`${p.name} removed`, 'ok');
+    });
 });
 
 // ---------- Photos ----------
@@ -109,12 +144,12 @@ let newPhoto = null;
 $('row-photo').addEventListener('change', async e => {
     const p = catalog.find(x => x.sku === photoTarget);
     if (!p || !e.target.files[0]) return;
-    try {
-        const prev = p.image;
-        p.image = await photoToDataUrl(e.target.files[0]);
-        if (saveCatalog(catalog)) { render(); toast(`Photo updated for ${p.name}`, 'ok'); }
-        else p.image = prev;
-    } catch (err) { toast(err.message, 'error'); }
+    run(null, async () => {
+        const image = await photoToDataUrl(e.target.files[0]);
+        const { product } = await api('set_photo', { sku: p.sku, image });
+        applyProduct(product);
+        toast(`Photo updated for ${product.name}`, 'ok');
+    });
 });
 $('new-photo').addEventListener('change', async e => {
     newPhoto = null;
@@ -149,26 +184,27 @@ $('add-form').addEventListener('submit', e => {
     else if (!Number.isInteger(qty) || qty < 0) error = 'Opening stock must be a whole number, 0 or more.';
     else if (!newPhoto) error = 'Add a photo of the item.';
     if (error) { $('add-error').textContent = error; return; }
-    catalog.push({ sku: nextSku(catalog), name, price, qty, category: $('new-category').value, image: newPhoto });
-    if (!saveCatalog(catalog)) { catalog.pop(); $('add-error').textContent = 'Browser storage is full. Remove some uploaded photos first.'; return; }
-    addModal.close();
-    render();
-    toast(`${name} added to the menu`, 'ok');
-});
-
-$('reset-btn').addEventListener('click', () => {
-    if (!confirm('Reset the menu, stock and prices to the defaults? Custom items will be removed.')) return;
-    catalog = resetCatalog();
-    render();
-    toast('Menu reset to defaults', 'ok');
+    const submit = $('add-form').querySelector('[type="submit"]');
+    run(submit, async () => {
+        try {
+            const { product } = await api('add_product', { name, price, qty, category: $('new-category').value, image: newPhoto });
+            addModal.close();
+            applyProduct(product);
+            toast(`${name} added to the menu`, 'ok');
+        } catch (err) { $('add-error').textContent = err.message; }
+    });
 });
 
 // ---------- Init ----------
 renderCategoryChips($('category-chips'), category, c => { category = c; renderTable(); });
 searchInput.addEventListener('input', renderTable);
 $('low-only').addEventListener('change', renderTable);
-window.addEventListener('storage', e => {
-    if (e.key === CATALOG_KEY) catalog = loadCatalog();
-    if (e.key === CATALOG_KEY || e.key === SALES_KEY) render();
+// Sales and stock change as tills sell: refresh numbers regularly, and the table when returning to the tab
+// (skipped while an edit is unsaved so typing is never overwritten).
+setInterval(refreshSummary, 30000);
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (document.querySelector('tr.is-dirty')) refreshSummary(); else load();
 });
-render();
+tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">Loading inventory…</div></td></tr>';
+load();

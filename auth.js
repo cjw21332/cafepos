@@ -6,6 +6,7 @@ const SERVER_MESSAGES = {
     taken: ['error', 'That username is already taken.'],
     input: ['error', 'Please fill in every field with valid values.'],
     registered: ['ok', 'Account created. You can sign in now.'],
+    session: ['error', 'Please sign in to continue.'],
 };
 
 const form = document.querySelector('form[data-auth]');
