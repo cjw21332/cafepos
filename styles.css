@@ -297,15 +297,42 @@ img { display: block; max-width: 100%; }
 
 /* ---------- Receipt ---------- */
 .receipt {
-    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px;
-    background: #fff; border: 1px dashed var(--line); border-radius: var(--radius-sm); padding: 18px;
+    --rc-ink: #1f1510;
+    position: relative; max-width: 340px; margin: 6px auto 4px;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; font-size: 12.5px; line-height: 1.5;
+    color: var(--rc-ink); background: #fff; padding: 22px 20px 20px;
+    box-shadow: 0 1px 0 var(--line), 0 10px 24px -14px rgba(42, 28, 19, .35);
 }
-.receipt h3 { text-align: center; font-size: 16px; letter-spacing: .1em; margin-bottom: 4px; }
-.receipt .center { text-align: center; color: #555; }
-.receipt hr { border: 0; border-top: 1px dashed #bbb; margin: 10px 0; }
-.receipt .r { display: flex; justify-content: space-between; gap: 10px; }
-.receipt .r.bold { font-weight: 700; font-size: 14px; }
-.receipt .sub { color: #666; padding-left: 10px; }
+/* torn paper edges */
+.receipt::before, .receipt::after {
+    content: ""; position: absolute; left: 0; right: 0; height: 8px;
+    background: linear-gradient(135deg, #fff 4px, transparent 0) 0 0 / 8px 8px repeat-x,
+                linear-gradient(-135deg, #fff 4px, transparent 0) 0 0 / 8px 8px repeat-x;
+}
+.receipt::before { top: -8px; transform: scaleY(-1); }
+.receipt::after { bottom: -8px; }
+.rc-head { text-align: center; }
+.rc-logo { width: 40px; height: 40px; margin: 0 auto 6px; border-radius: 10px; }
+.rc-brand { font-size: 17px; font-weight: 800; letter-spacing: .18em; }
+.rc-tag { font-size: 11px; color: #6b5a4e; letter-spacing: .04em; }
+.rc-title { margin: 12px 0 8px; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .3em; border-block: 1px solid var(--rc-ink); padding: 3px 0; }
+.rc-meta { display: grid; grid-template-columns: auto 1fr; gap: 1px 12px; font-size: 12px; }
+.rc-meta span:nth-child(even) { text-align: right; }
+.rc-meta span:nth-child(odd) { color: #6b5a4e; }
+.rc-rule { border-top: 1px dashed #9c8b7e; margin: 10px 0; }
+.rc-item + .rc-item { margin-top: 6px; }
+.rc-row { display: flex; justify-content: space-between; gap: 12px; }
+.rc-row > span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rc-name { font-weight: 700; }
+.rc-sub { font-size: 11.5px; color: #6b5a4e; }
+.rc-strong { font-weight: 700; }
+.rc-total {
+    display: flex; justify-content: space-between; margin: 8px 0; padding: 6px 0;
+    border-block: 2px solid var(--rc-ink); font-size: 16px; font-weight: 800; letter-spacing: .04em;
+}
+.rc-foot { text-align: center; }
+.rc-thanks { font-weight: 700; margin-bottom: 2px; }
+#print-area { display: none; }
 .success-banner { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--ok-soft); color: var(--ok); font-weight: 700; }
 
 /* ---------- Manager ---------- */
@@ -440,9 +467,14 @@ img { display: block; max-width: 100%; }
     .kpi .val { font-size: 20px; }
 }
 
-/* ---------- Print: receipt only ---------- */
+/* ---------- Print: receipt only, one compact page ---------- */
 @media print {
-    body * { visibility: hidden; }
-    #receipt-print, #receipt-print * { visibility: visible; }
-    #receipt-print { position: absolute; left: 0; top: 0; width: 80mm; border: 0; }
+    @page { margin: 6mm; }
+    body { background: #fff; }
+    body > *:not(#print-area) { display: none !important; }
+    #print-area { display: block !important; }
+    #print-area .receipt { width: 72mm; max-width: none; margin: 0 auto; padding: 0; box-shadow: none; font-size: 11px; break-inside: avoid; }
+    #print-area .receipt::before, #print-area .receipt::after { display: none; }
+    #print-area .rc-logo { filter: grayscale(1); }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

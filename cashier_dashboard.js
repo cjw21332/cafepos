@@ -302,27 +302,51 @@ function completeSale(totals, payment) {
     showReceipt(lastSale);
 }
 
-function showReceipt(s) {
+function receiptHtml(s) {
     const d = new Date(s.at);
-    $('receipt-print').innerHTML = `
-        <h3>CAFÉ POS</h3>
-        <div class="center">Official Receipt</div>
-        <div class="center">${d.toLocaleDateString('en-PH')} ${d.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' })} · Order #${esc(s.id)}</div>
-        <hr>
-        ${s.items.map(i => `
-            <div class="r"><span>${i.qty} × ${esc(i.name)}</span><span>${peso(i.unit * i.qty)}</span></div>
-            ${i.disc ? `<div class="r sub"><span>Senior/PWD 20%</span><span>−${peso(i.unit * i.qty * DISCOUNT_RATE)}</span></div>` : ''}`).join('')}
-        <hr>
-        <div class="r"><span>Subtotal</span><span>${peso(s.subtotal)}</span></div>
-        ${s.discount ? `<div class="r"><span>Discount</span><span>−${peso(s.discount)}</span></div>` : ''}
-        <div class="r"><span>VAT 12%</span><span>${peso(s.vat)}</span></div>
-        <div class="r bold"><span>TOTAL</span><span>${peso(s.total)}</span></div>
-        <hr>
-        <div class="r"><span>${esc(s.method)}</span><span>${peso(s.paid)}</span></div>
-        ${s.method === 'Cash' ? `<div class="r"><span>Change</span><span>${peso(s.change)}</span></div>` : ''}
-        ${s.ref ? `<div class="r"><span>Ref</span><span>${esc(s.ref)}</span></div>` : ''}
-        <hr>
-        <div class="center">Thank you, come again!</div>`;
+    const date = d.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
+    const time = d.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' });
+    const count = s.items.reduce((n, i) => n + i.qty, 0);
+    const row = (label, value, cls = '') => `<div class="rc-row ${cls}"><span>${label}</span><span>${value}</span></div>`;
+    return `
+        <header class="rc-head">
+            <img src="logo.svg" alt="" class="rc-logo">
+            <div class="rc-brand">CAFÉ POS</div>
+            <div class="rc-tag">Coffee · Kitchen · Bakery</div>
+        </header>
+        <div class="rc-title">SALES RECEIPT</div>
+        <div class="rc-meta">
+            <span>Order</span><span>#${esc(s.id)}</span>
+            <span>Date</span><span>${date}</span>
+            <span>Time</span><span>${time}</span>
+            <span>Cashier</span><span>Cashier</span>
+        </div>
+        <div class="rc-rule"></div>
+        <div class="rc-items">
+            ${s.items.map(i => `
+                <div class="rc-item">
+                    <div class="rc-row"><span class="rc-name">${esc(i.name)}</span><span>${peso(i.unit * i.qty)}</span></div>
+                    <div class="rc-sub">${i.qty} × ${peso(i.unit)}</div>
+                    ${i.disc ? `<div class="rc-row rc-sub"><span>Senior/PWD −20%</span><span>−${peso(i.unit * i.qty * DISCOUNT_RATE)}</span></div>` : ''}
+                </div>`).join('')}
+        </div>
+        <div class="rc-rule"></div>
+        ${row(`Subtotal (${count} item${count === 1 ? '' : 's'})`, peso(s.subtotal))}
+        ${s.discount ? row('Senior/PWD discount', '−' + peso(s.discount)) : ''}
+        ${row('VAT (12%)', peso(s.vat))}
+        <div class="rc-total"><span>TOTAL</span><span>${peso(s.total)}</span></div>
+        ${row(esc(s.method), peso(s.paid))}
+        ${s.method === 'Cash' ? row('Change', peso(s.change), 'rc-strong') : ''}
+        ${s.ref ? row('Reference', esc(s.ref), 'rc-sub') : ''}
+        <div class="rc-rule"></div>
+        <footer class="rc-foot">
+            <div class="rc-thanks">Thank you, come again!</div>
+            <div class="rc-sub">Keep this receipt for returns and exchanges.</div>
+        </footer>`;
+}
+
+function showReceipt(s) {
+    $('receipt-print').innerHTML = receiptHtml(s);
     $('success-text').textContent = s.method === 'Cash' ? `Paid · Give change ${peso(s.change)}` : `Paid via ${s.method}`;
     $('payment-title').textContent = 'Receipt';
     $('pay-step').hidden = true;
@@ -330,7 +354,20 @@ function showReceipt(s) {
     $('new-order-btn').focus();
 }
 
-$('print-receipt-btn').addEventListener('click', () => window.print());
+// Print only the receipt: copy it into a top-level print area so nothing else takes up page space.
+$('print-receipt-btn').addEventListener('click', () => {
+    let area = document.getElementById('print-area');
+    if (!area) {
+        area = document.createElement('div');
+        area.id = 'print-area';
+        document.body.appendChild(area);
+    }
+    area.innerHTML = `<div class="receipt">${$('receipt-print').innerHTML}</div>`;
+    const logo = area.querySelector('img');
+    // Wait for the logo so it is not missing from the printout.
+    if (logo && !logo.complete) logo.onload = logo.onerror = () => window.print();
+    else window.print();
+});
 $('new-order-btn').addEventListener('click', () => modal.close());
 
 function startNewOrder() {
