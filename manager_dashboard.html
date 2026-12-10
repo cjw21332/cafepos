@@ -4,12 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inventory · Café POS</title>
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div class="app">
     <header class="topbar">
-        <div class="brand"><span class="brand-mark" aria-hidden="true">☕</span><span class="brand-name">Café POS</span></div>
+        <div class="brand"><img class="brand-mark" src="logo.svg" alt="" width="36" height="36"><span class="brand-name">Café POS</span></div>
         <span class="role-pill">Manager</span>
         <span class="spacer"></span>
         <a class="btn btn-ghost hide-sm" href="cashier_dashboard.html">Open register</a>
@@ -61,14 +62,18 @@
                 <label class="label" for="new-name">Name</label>
                 <input class="input" id="new-name" maxlength="40" required autofocus>
             </div>
-            <div class="row-2" style="margin-top:14px">
-                <div class="field">
-                    <label class="label" for="new-category">Category</label>
-                    <select class="select" id="new-category"></select>
-                </div>
-                <div class="field">
-                    <label class="label" for="new-emoji">Icon (emoji)</label>
-                    <input class="input" id="new-emoji" maxlength="4" placeholder="🍽️">
+            <div class="field" style="margin-top:14px">
+                <label class="label" for="new-category">Category</label>
+                <select class="select" id="new-category"></select>
+            </div>
+            <div class="field" style="margin-top:14px">
+                <label class="label" for="new-photo">Photo</label>
+                <div class="photo-drop">
+                    <div class="photo-preview" id="new-photo-preview"><span class="thumb-missing">No photo</span></div>
+                    <div>
+                        <input class="input" type="file" id="new-photo" accept="image/jpeg,image/png,image/webp" required style="padding-top:9px">
+                        <span class="hint">JPEG, PNG or WebP. Resized to 640px wide.</span>
+                    </div>
                 </div>
             </div>
             <div class="row-2" style="margin-top:14px">
@@ -90,6 +95,7 @@
     </div>
 </div>
 
+<input type="file" id="row-photo" accept="image/jpeg,image/png,image/webp" hidden>
 <script src="common.js"></script>
 <script src="manager_dashboard.js"></script>
 </body>

@@ -125,6 +125,10 @@ $('clear-order').addEventListener('click', () => {
 });
 
 $('mobile-cart-bar').addEventListener('click', () => $('order-panel').scrollIntoView({ behavior: 'smooth' }));
+// Hide the floating "View order" bar once the order panel itself is on screen, so it never covers Charge.
+new IntersectionObserver(([entry]) => {
+    $('mobile-cart-bar').dataset.panelVisible = entry.isIntersecting;
+}).observe($('order-panel'));
 
 function render() {
     renderProducts();

@@ -35,7 +35,7 @@ function renderTable() {
     }
     tbody.innerHTML = items.map(p => `
         <tr data-sku="${esc(p.sku)}">
-            <td><div class="inv-item"><div class="inv-thumb">${productThumb(p)}</div>
+            <td><div class="inv-item"><button type="button" class="inv-thumb-btn" data-act="photo" aria-label="Change photo for ${esc(p.name)}"><div class="inv-thumb">${productThumb(p)}</div></button>
                 <div><div class="inv-name">${esc(p.name)}</div><div class="inv-sku">${esc(p.sku)}</div></div></div></td>
             <td data-label="Category">${esc(catLabel(p.category))}</td>
             <td data-label="Status">${status(p)}</td>
@@ -59,9 +59,8 @@ function render() {
 }
 
 function commit(msg) {
-    saveCatalog(catalog);
+    if (saveCatalog(catalog)) toast(msg, 'ok');
     render();
-    toast(msg, 'ok');
 }
 
 function rowDirty(tr) {
@@ -96,6 +95,7 @@ tbody.addEventListener('click', e => {
     const tr = btn.closest('tr');
     const p = catalog.find(x => x.sku === tr.dataset.sku);
     if (btn.dataset.act === 'save') saveRow(tr);
+    if (btn.dataset.act === 'photo') { photoTarget = p.sku; $('row-photo').value = ''; $('row-photo').click(); }
     if (btn.dataset.act === 'restock') { p.qty += 10; commit(`${p.name} restocked to ${p.qty}`); }
     if (btn.dataset.act === 'delete' && confirm(`Remove ${p.name} from the menu?`)) {
         catalog = catalog.filter(x => x !== p);
@@ -103,10 +103,36 @@ tbody.addEventListener('click', e => {
     }
 });
 
+// ---------- Photos ----------
+let photoTarget = null;
+let newPhoto = null;
+$('row-photo').addEventListener('change', async e => {
+    const p = catalog.find(x => x.sku === photoTarget);
+    if (!p || !e.target.files[0]) return;
+    try {
+        const prev = p.image;
+        p.image = await photoToDataUrl(e.target.files[0]);
+        if (saveCatalog(catalog)) { render(); toast(`Photo updated for ${p.name}`, 'ok'); }
+        else p.image = prev;
+    } catch (err) { toast(err.message, 'error'); }
+});
+$('new-photo').addEventListener('change', async e => {
+    newPhoto = null;
+    $('new-photo-preview').innerHTML = '<span class="thumb-missing">No photo</span>';
+    if (!e.target.files[0]) return;
+    try {
+        newPhoto = await photoToDataUrl(e.target.files[0]);
+        $('new-photo-preview').innerHTML = `<img src="${newPhoto}" alt="Preview">`;
+        $('add-error').textContent = '';
+    } catch (err) { $('add-error').textContent = err.message; }
+});
+
 // ---------- Add item ----------
 $('new-category').innerHTML = CATEGORIES.filter(c => c.id !== 'all').map(c => `<option value="${c.id}">${c.label}</option>`).join('');
 $('add-btn').addEventListener('click', () => {
     $('add-form').reset();
+    newPhoto = null;
+    $('new-photo-preview').innerHTML = '<span class="thumb-missing">No photo</span>';
     $('add-error').textContent = '';
     if (category !== 'all') $('new-category').value = category;
     addModal.open();
@@ -121,10 +147,13 @@ $('add-form').addEventListener('submit', e => {
     else if (catalog.some(p => p.name.toLowerCase() === name.toLowerCase())) error = 'An item with that name already exists.';
     else if (!(price > 0)) error = 'Enter a price above ₱0.';
     else if (!Number.isInteger(qty) || qty < 0) error = 'Opening stock must be a whole number, 0 or more.';
+    else if (!newPhoto) error = 'Add a photo of the item.';
     if (error) { $('add-error').textContent = error; return; }
-    catalog.push({ sku: nextSku(catalog), name, price, qty, category: $('new-category').value, emoji: $('new-emoji').value.trim() || '🍽️' });
+    catalog.push({ sku: nextSku(catalog), name, price, qty, category: $('new-category').value, image: newPhoto });
+    if (!saveCatalog(catalog)) { catalog.pop(); $('add-error').textContent = 'Browser storage is full. Remove some uploaded photos first.'; return; }
     addModal.close();
-    commit(`${name} added to the menu`);
+    render();
+    toast(`${name} added to the menu`, 'ok');
 });
 
 $('reset-btn').addEventListener('click', () => {

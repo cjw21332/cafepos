@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Café POS">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b2619"/>
+      <stop offset="1" stop-color="#21150d"/>
+    </linearGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffaf4"/>
+      <stop offset="1" stop-color="#f0d6c1"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <!-- receipt rising from the cup like steam -->
+  <path d="M20.5 13.5l2.5-2.2 2.5 2.2 2.5-2.2 2.5 2.2 2.5-2.2 2.5 2.2V31h-15z" fill="#e8875b"/>
+  <rect x="23.5" y="16.5" width="9" height="2.2" rx="1.1" fill="#21150d" opacity=".55"/>
+  <rect x="23.5" y="21.2" width="6" height="2.2" rx="1.1" fill="#21150d" opacity=".55"/>
+  <!-- cup -->
+  <path d="M15 29.5h26v5.5c0 7.2-5.8 13-13 13s-13-5.8-13-13z" fill="url(#cup)"/>
+  <path d="M41 32.5h2.6a5 5 0 0 1 0 10H40" fill="none" stroke="#f0d6c1" stroke-width="3" stroke-linecap="round"/>
+  <!-- saucer -->
+  <rect x="11.5" y="50.5" width="36" height="3.4" rx="1.7" fill="#f0d6c1"/>
+</svg>
