@@ -1,15 +1,10 @@
 <?php
 session_start();
 
-// Database connection
-$host = 'localhost'; // Your MySQL host
-$dbname = 'cafe_pos'; // Your database name
-$username = 'root'; // Database username
-$password = ''; // Database password
+require __DIR__ . '/db.php';
 
 try {
-    $pdo = new PDO("mysql:host=$host;dbname=$dbname", $username, $password);
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo = db();
 
     // Check if the form is submitted
     if ($_SERVER['REQUEST_METHOD'] == 'POST') {

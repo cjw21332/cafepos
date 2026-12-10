@@ -1,5 +1,5 @@
 // Cashier register: tap items to add, adjust in the order panel, take payment, print receipt.
-let catalog = loadCatalog();
+let catalog = [];
 let cart = []; // { sku, name, price, qty, disc }
 let category = 'all';
 let method = 'cash';
@@ -17,6 +17,10 @@ const cartQty = sku => (cart.find(l => l.sku === sku) || { qty: 0 }).qty;
 
 // ---------- Menu ----------
 function renderProducts() {
+    if (!catalog.length) {
+        productList.innerHTML = '<li class="empty-state" style="grid-column:1/-1">Loading menu…</li>';
+        return;
+    }
     const items = catalog.filter(p => matchesFilter(p, category, searchInput.value));
     $('product-count').textContent = `${items.length} item${items.length === 1 ? '' : 's'}`;
     if (!items.length) {
@@ -238,11 +242,13 @@ function cardError() {
 
 $('process-payment-btn').addEventListener('click', processPayment);
 
-function processPayment() {
+async function processPayment() {
     const t = computeTotals(cart);
     const err = $('pay-error');
+    const btn = $('process-payment-btn');
+    if (btn.disabled) return; // prevents double charges from repeated clicks / Enter
     document.querySelectorAll('#pay-step [aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
-    let payment;
+    const body = { items: cart.map(l => ({ sku: l.sku, qty: l.qty, disc: l.disc })), method };
 
     if (method === 'cash') {
         const paid = round2(parseFloat($('amount-paid').value));
@@ -252,9 +258,9 @@ function processPayment() {
             $('amount-paid').focus();
             return;
         }
-        payment = { method: 'Cash', paid, change: round2(paid - t.total) };
+        body.paid = paid;
     } else if (method === 'online') {
-        payment = { method: provider, paid: t.total, change: 0, ref: txnNo() };
+        body.provider = provider;
     } else {
         const problem = cardError();
         if (problem) {
@@ -264,42 +270,25 @@ function processPayment() {
             return;
         }
         const num = $('card-number').value.replace(/\s/g, '');
-        payment = { method: `${cardType(num)} •••• ${num.slice(-4)}`, paid: t.total, change: 0, ref: txnNo() };
+        body.card_brand = cardType(num);
+        body.card_last4 = num.slice(-4); // the full card number never leaves the browser
     }
     err.textContent = '';
-    completeSale(t, payment);
-}
-
-function txnNo() {
-    return 'TXN' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
-}
-
-function completeSale(totals, payment) {
-    // Re-read stock so changes made in the manager tab are not overwritten.
-    const fresh = loadCatalog();
-    for (const l of cart) {
-        const p = fresh.find(x => x.sku === l.sku);
-        if (!p || p.qty < l.qty) {
-            $('pay-error').textContent = `Not enough ${l.name} left in stock. Adjust the order and try again.`;
-            catalog = fresh;
-            render();
-            return;
-        }
+    btn.disabled = true;
+    btn.textContent = 'Processing…';
+    try {
+        // The server re-checks stock and recalculates totals inside a transaction.
+        const { sale } = await api('sale', body);
+        lastSale = sale;
+        showReceipt(sale);
+        loadProducts();
+    } catch (e) {
+        err.textContent = e.message;
+        loadProducts();
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Complete payment';
     }
-    cart.forEach(l => { fresh.find(x => x.sku === l.sku).qty -= l.qty; });
-    saveCatalog(fresh);
-    catalog = fresh;
-
-    const now = new Date();
-    lastSale = {
-        id: String(loadSales().length + 1).padStart(5, '0'),
-        at: now.toISOString(),
-        items: cart.map(l => ({ sku: l.sku, name: l.name, qty: l.qty, unit: l.price, disc: l.disc })),
-        ...totals,
-        ...payment,
-    };
-    recordSale(lastSale);
-    showReceipt(lastSale);
 }
 
 function receiptHtml(s) {
@@ -319,7 +308,7 @@ function receiptHtml(s) {
             <span>Order</span><span>#${esc(s.id)}</span>
             <span>Date</span><span>${date}</span>
             <span>Time</span><span>${time}</span>
-            <span>Cashier</span><span>Cashier</span>
+            <span>Cashier</span><span>${esc(s.cashier || 'Cashier')}</span>
         </div>
         <div class="rc-rule"></div>
         <div class="rc-items">
@@ -387,14 +376,20 @@ searchInput.addEventListener('keydown', e => {
     const first = productList.querySelector('.product-card:not(:disabled)');
     if (first) { addToOrder(first.dataset.sku); searchInput.select(); }
 });
-// Pick up stock changes made in the manager dashboard in another tab.
-window.addEventListener('storage', e => {
-    if (e.key === CATALOG_KEY) {
-        catalog = loadCatalog();
-        cart.forEach(l => { const p = findProduct(l.sku); if (p) { l.price = p.price; l.name = p.name; } });
+async function loadProducts() {
+    try {
+        catalog = (await api('products')).products;
+        // Keep the open order in line with current names and prices; drop items removed from the menu.
+        cart = cart.filter(l => findProduct(l.sku));
+        cart.forEach(l => { const p = findProduct(l.sku); l.price = p.price; l.name = p.name; });
         render();
+    } catch (e) {
+        if (!catalog.length) productList.innerHTML = `<li class="empty-state" style="grid-column:1/-1"><div class="big">⚠️</div>${esc(e.message)}</li>`;
+        else toast(e.message, 'error');
     }
-});
+}
+// Refresh stock when the cashier comes back to this tab (another till or the manager may have changed it).
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('payment-modal').hidden) loadProducts(); });
 
 function tick() {
     $('clock').textContent = new Date().toLocaleString('en-PH', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
@@ -402,3 +397,4 @@ function tick() {
 tick();
 setInterval(tick, 30000);
 render();
+loadProducts();

@@ -1,5 +1,4 @@
 // Shared catalog, persistence and UI helpers for all Cafe POS pages.
-// shortcut: catalog, stock and sales live in localStorage (per browser), upgrade to DB tables when multiple tills share stock.
 
 const CATEGORIES = [
     { id: 'all', label: 'All' },
@@ -10,103 +9,29 @@ const CATEGORIES = [
     { id: 'bakery', label: 'Bakery' },
 ];
 
-const DEFAULT_CATALOG = [
-    { sku: 'SKU001', name: 'Burger', price: 99, qty: 30, category: 'main', image: 'foods/burger.jpeg' },
-    { sku: 'SKU002', name: 'Fries', price: 59, qty: 30, category: 'sides', image: 'foods/fries.jpeg' },
-    { sku: 'SKU003', name: 'Coffee', price: 75, qty: 30, category: 'beverages', image: 'foods/coffee.jpeg' },
-    { sku: 'SKU004', name: 'Pizza', price: 150, qty: 30, category: 'main', image: 'foods/pizza.jpeg' },
-    { sku: 'SKU005', name: 'Pasta', price: 120, qty: 30, category: 'main', image: 'foods/pasta.jpeg' },
-    { sku: 'SKU006', name: 'Ice Cream', price: 50, qty: 30, category: 'desserts', image: 'foods/ice_cream.jpeg' },
-    { sku: 'SKU007', name: 'Chicken Sandwich', price: 85, qty: 30, category: 'main', image: 'foods/chickensandwich.jpeg' },
-    { sku: 'SKU008', name: 'Soda', price: 30, qty: 30, category: 'beverages', image: 'foods/soda.jpeg' },
-    { sku: 'SKU009', name: 'Taco', price: 60, qty: 30, category: 'main', image: 'foods/taco.jpeg' },
-    { sku: 'SKU010', name: 'Salad', price: 70, qty: 30, category: 'sides', image: 'foods/salad.jpeg' },
-    { sku: 'SKU011', name: 'Milkshake', price: 80, qty: 30, category: 'beverages', image: 'foods/milkshake.jpeg' },
-    { sku: 'SKU012', name: 'Donut', price: 40, qty: 30, category: 'desserts', image: 'foods/donut.jpeg' },
-    { sku: 'SKU013', name: 'Croissant', price: 55, qty: 30, category: 'bakery', image: 'foods/croissant.jpeg' },
-    { sku: 'SKU014', name: 'Muffin', price: 45, qty: 30, category: 'bakery', image: 'foods/muffin.jpeg' },
-    { sku: 'SKU015', name: 'Pancakes', price: 70, qty: 30, category: 'desserts', image: 'foods/pancakes.jpeg' },
-    { sku: 'SKU016', name: 'Smoothie', price: 65, qty: 30, category: 'beverages', image: 'foods/smoothie.jpeg' },
-    { sku: 'SKU017', name: 'Wrap', price: 90, qty: 30, category: 'main', image: 'foods/wrap.jpeg' },
-    { sku: 'SKU018', name: 'Bagel', price: 50, qty: 30, category: 'bakery', image: 'foods/bagel.jpeg' },
-    { sku: 'SKU019', name: 'Hot Dog', price: 55, qty: 30, category: 'main', image: 'foods/hotdog.jpeg' },
-    { sku: 'SKU020', name: 'Nachos', price: 75, qty: 30, category: 'sides', image: 'foods/nachos.jpeg' },
-    // Photos for SKU021+ from Wikimedia Commons, see foods/CREDITS.md
-    { sku: 'SKU021', name: 'Cappuccino', price: 90, qty: 40, category: 'beverages', image: 'foods/cappuccino.jpg' },
-    { sku: 'SKU022', name: 'Iced Latte', price: 95, qty: 40, category: 'beverages', image: 'foods/iced_latte.jpg' },
-    { sku: 'SKU023', name: 'Matcha Latte', price: 110, qty: 25, category: 'beverages', image: 'foods/matcha_latte.jpg' },
-    { sku: 'SKU024', name: 'Hot Chocolate', price: 80, qty: 25, category: 'beverages', image: 'foods/hot_chocolate.jpg' },
-    { sku: 'SKU025', name: 'Iced Tea', price: 45, qty: 40, category: 'beverages', image: 'foods/iced_tea.jpg' },
-    { sku: 'SKU026', name: 'Orange Juice', price: 70, qty: 20, category: 'beverages', image: 'foods/orange_juice.jpg' },
-    { sku: 'SKU027', name: 'Bottled Water', price: 25, qty: 60, category: 'beverages', image: 'foods/bottled_water.jpg' },
-    { sku: 'SKU028', name: 'Chicken Rice Bowl', price: 140, qty: 20, category: 'main', image: 'foods/chicken_rice_bowl.jpg' },
-    { sku: 'SKU029', name: 'Tapsilog', price: 150, qty: 20, category: 'main', image: 'foods/tapsilog.jpg' },
-    { sku: 'SKU030', name: 'Club Sandwich', price: 120, qty: 20, category: 'main', image: 'foods/club_sandwich.jpg' },
-    { sku: 'SKU031', name: 'Grilled Cheese', price: 75, qty: 20, category: 'main', image: 'foods/grilled_cheese.jpg' },
-    { sku: 'SKU032', name: 'Onion Rings', price: 65, qty: 25, category: 'sides', image: 'foods/onion_rings.jpg' },
-    { sku: 'SKU033', name: 'Mozzarella Sticks', price: 85, qty: 25, category: 'sides', image: 'foods/mozzarella_sticks.jpg' },
-    { sku: 'SKU034', name: 'Garlic Bread', price: 50, qty: 25, category: 'sides', image: 'foods/garlic_bread.jpg' },
-    { sku: 'SKU035', name: 'Cheesecake', price: 95, qty: 15, category: 'desserts', image: 'foods/cheesecake.jpg' },
-    { sku: 'SKU036', name: 'Brownie', price: 60, qty: 20, category: 'desserts', image: 'foods/brownie.jpg' },
-    { sku: 'SKU037', name: 'Waffles', price: 85, qty: 15, category: 'desserts', image: 'foods/waffles.jpg' },
-    { sku: 'SKU038', name: 'Cinnamon Roll', price: 65, qty: 20, category: 'bakery', image: 'foods/cinnamon_roll.jpg' },
-    { sku: 'SKU039', name: 'Ensaymada', price: 45, qty: 20, category: 'bakery', image: 'foods/ensaymada.jpg' },
-    { sku: 'SKU040', name: 'Pandesal (6 pcs)', price: 30, qty: 30, category: 'bakery', image: 'foods/pandesal.jpg' },
-    { sku: 'SKU041', name: 'Banana Bread', price: 55, qty: 20, category: 'bakery', image: 'foods/banana_bread.jpg' },
-];
-
 const VAT_RATE = 0.12;
 const DISCOUNT_RATE = 0.20; // Senior citizen / PWD
 const LOW_STOCK = 5;
-const CATALOG_KEY = 'cafepos.catalog.v2';
-const SALES_KEY = 'cafepos.sales.v1';
-
-function loadCatalog() {
+// All menu, stock and sales data lives in MySQL behind api.php.
+async function api(action, body) {
+    const opts = body === undefined ? {} : {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    };
+    let res;
     try {
-        const saved = JSON.parse(localStorage.getItem(CATALOG_KEY));
-        if (Array.isArray(saved) && saved.length) {
-            // Older saves stored emoji tiles for default items: give them the bundled photo.
-            saved.forEach(p => {
-                if (!p.image) {
-                    const d = DEFAULT_CATALOG.find(x => x.sku === p.sku && x.name === p.name);
-                    if (d) p.image = d.image;
-                }
-            });
-            return saved;
-        }
-    } catch (e) { /* corrupt storage: fall back to defaults */ }
-    return DEFAULT_CATALOG.map(p => ({ ...p }));
-}
-
-function saveCatalog(catalog) {
-    try {
-        localStorage.setItem(CATALOG_KEY, JSON.stringify(catalog));
-        return true;
+        res = await fetch(`api.php?action=${encodeURIComponent(action)}`, opts);
     } catch (e) {
-        // Uploaded photos are stored inline; the browser's ~5 MB storage limit can be hit.
-        if (typeof toast === 'function') toast('Could not save: browser storage is full. Remove some uploaded photos.', 'error');
-        return false;
+        throw new Error('Cannot reach the server. Check that Apache is running.');
     }
-}
-
-function resetCatalog() {
-    localStorage.removeItem(CATALOG_KEY);
-    return loadCatalog();
-}
-
-function loadSales() {
-    try { return JSON.parse(localStorage.getItem(SALES_KEY)) || []; } catch (e) { return []; }
-}
-
-function recordSale(sale) {
-    const sales = loadSales();
-    sales.push(sale);
-    localStorage.setItem(SALES_KEY, JSON.stringify(sales));
-}
-
-function nextSku(catalog) {
-    const max = catalog.reduce((m, p) => Math.max(m, parseInt(p.sku.replace(/\D/g, ''), 10) || 0), 0);
-    return 'SKU' + String(max + 1).padStart(3, '0');
+    if (res.status === 401) {
+        location.href = 'login.html?error=session';
+        throw new Error('Session expired');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    return data;
 }
 
 const peso = n => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -122,7 +47,7 @@ function productThumb(p) {
         : `<span class="thumb-missing">No photo</span>`;
 }
 
-// Resize an uploaded photo to a JPEG data URL so it fits in localStorage.
+// Resize an uploaded photo to a small JPEG data URL before sending it to the server.
 function photoToDataUrl(file, maxW = 640) {
     return new Promise((resolve, reject) => {
         if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) return reject(new Error('Choose a JPEG, PNG or WebP photo.'));
@@ -228,7 +153,7 @@ function computeTotals(lines) {
     return { subtotal, discount, net, vat, total: round2(net + vat) };
 }
 
-if (typeof module !== 'undefined') module.exports = { computeTotals, DEFAULT_CATALOG, nextSku, matchesFilter, esc };
+if (typeof module !== 'undefined') module.exports = { computeTotals, matchesFilter, esc };
 
 if (typeof document !== 'undefined') {
 // "/" focuses search on dashboards
@@ -240,5 +165,5 @@ document.addEventListener('keydown', e => {
     }
 });
 
-document.querySelectorAll('[data-logout]').forEach(b => b.addEventListener('click', () => { location.href = 'login.html'; }));
+document.querySelectorAll('[data-logout]').forEach(b => b.addEventListener('click', () => { location.href = 'logout.php'; }));
 }
