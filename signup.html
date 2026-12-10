@@ -3,62 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign Up - Cafe POS System</title>
-    <link rel="stylesheet" href="signup.css">
-    <script src="signup.js" defer></script>
+    <title>Create account · Café POS</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="auth.js" defer></script>
 </head>
 <body>
-    <div class="auth-container">
-        <h2>Cafe Name</h2>
-        <div class="spacer"></div> <!-- Spacer to replace tagline -->
-        <h3>Sign Up</h3>
-        <form action="signup.php" method="POST" onsubmit="return validateSignup()">
-            <input type="text" name="username" placeholder="Username" required>
-            <input type="text" name="first_name" placeholder="First Name" required>
-            <input type="text" name="last_name" placeholder="Last Name" required>
-            <select name="role" required>
-                <option value="">Choose Role</option>
-                <option value="cashier">Cashier</option>
-                <option value="manager">Manager</option>
-            </select>
-            <div class="password-field">
-                <input type="password" id="password" name="password" placeholder="Password" required>
-                <span class="toggle-visibility" onclick="togglePasswordVisibility('password')">👁️</span>
-            </div>
-            <div class="password-field">
-                <input type="password" id="confirm_password" name="confirm_password" placeholder="Confirm Password" required>
-                <span class="toggle-visibility" onclick="togglePasswordVisibility('confirm_password')">👁️</span>
-            </div>
-            <div class="error" id="error"></div>
-            <button type="submit">Sign Up</button>
-            <div class="floating-elements">
-                <!-- First Column -->
-                <div class="floating-element small delay-1" style="left: 10%">💀</div>
-                <div class="floating-element medium delay-2" style="left: 10%">🦇</div>
-                <div class="floating-element large delay-3" style="left: 10%">👻</div>
-                
-                <!-- Second Column -->
-                <div class="floating-element medium delay-2" style="left: 30%">🕷️</div>
-                <div class="floating-element large delay-4" style="left: 30%">💀</div>
-                <div class="floating-element small delay-1" style="left: 30%">🎃</div>
-                
-                <!-- Third Column -->
-                <div class="floating-element large delay-3" style="left: 50%">👻</div>
-                <div class="floating-element small delay-5" style="left: 50%">🦇</div>
-                <div class="floating-element medium delay-2" style="left: 50%">💀</div>
-                
-                <!-- Fourth Column -->
-                <div class="floating-element medium delay-4" style="left: 70%">🎃</div>
-                <div class="floating-element large delay-1" style="left: 70%">🕷️</div>
-                <div class="floating-element small delay-3" style="left: 70%">👻</div>
-                
-                <!-- Fifth Column -->
-                <div class="floating-element large delay-5" style="left: 90%">🦇</div>
-                <div class="floating-element small delay-2" style="left: 90%">💀</div>
-                <div class="floating-element medium delay-4" style="left: 90%">🎃</div>
-            </div>
-        </form>
-        <p>Already have an account? <a href="login.html">Login</a></p>
-    </div>
+    <main class="auth-page">
+        <div class="auth-card">
+            <div class="brand"><span class="brand-mark" aria-hidden="true">☕</span><span class="brand-name">Café POS</span></div>
+            <h1>Create account</h1>
+            <p class="sub">Set up a staff login for the register.</p>
+
+            <form action="signup.php" method="POST" novalidate data-auth="signup">
+                <div class="alert" id="form-alert" role="alert"></div>
+                <div class="row-2">
+                    <div class="field">
+                        <label class="label" for="first_name">First name</label>
+                        <input class="input" id="first_name" name="first_name" autocomplete="given-name" required autofocus>
+                    </div>
+                    <div class="field">
+                        <label class="label" for="last_name">Last name</label>
+                        <input class="input" id="last_name" name="last_name" autocomplete="family-name" required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label class="label" for="username">Username</label>
+                    <input class="input" id="username" name="username" autocomplete="username" maxlength="50" required>
+                </div>
+                <div class="field">
+                    <label class="label" for="role">Role</label>
+                    <select class="select" id="role" name="role" required>
+                        <option value="">Choose a role</option>
+                        <option value="cashier">Cashier</option>
+                        <option value="manager">Manager</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label class="label" for="password">Password</label>
+                    <div class="input-wrap">
+                        <input class="input" type="password" id="password" name="password" autocomplete="new-password" maxlength="16" aria-describedby="pw-hint" required>
+                        <button type="button" class="reveal" data-reveal="password" aria-pressed="false" aria-label="Show password">Show</button>
+                    </div>
+                    <span class="hint" id="pw-hint">8–16 characters with upper &amp; lower case, a number and a symbol (@$!%*?&amp;).</span>
+                </div>
+                <div class="field">
+                    <label class="label" for="confirm_password">Confirm password</label>
+                    <div class="input-wrap">
+                        <input class="input" type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" maxlength="16" required>
+                        <button type="button" class="reveal" data-reveal="confirm_password" aria-pressed="false" aria-label="Show password">Show</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg btn-block">Create account</button>
+            </form>
+
+            <p class="auth-foot">Already have an account? <a href="login.html">Sign in</a></p>
+        </div>
+    </main>
 </body>
 </html>

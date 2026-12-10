@@ -30,8 +30,8 @@ try {
 
     // Login verification
     if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-        $username = $_POST['username'];
-        $password = $_POST['password'];
+        $username = trim($_POST['username'] ?? '');
+        $password = $_POST['password'] ?? '';
 
         // Prepare the SQL statement to fetch the user
         $stmt = $pdo->prepare("SELECT password, role FROM users WHERE username = ?");
@@ -50,10 +50,13 @@ try {
             }
             exit();
         } else {
-            echo "<p class='error'>Invalid username or password.</p>";
+            header("Location: login.html?error=invalid&u=" . urlencode($username));
+            exit();
         }
     }
 } catch (PDOException $e) {
-    echo "Connection failed: " . $e->getMessage();
+    error_log("cafepos login: " . $e->getMessage());
+    header("Location: login.html?error=server");
+    exit();
 }
 ?>
