@@ -6,7 +6,7 @@
     --surface-2: #f1e7d8;
     --ink: #2a1c13;
     --ink-2: #5c4636;
-    --muted: #806a58;
+    --muted: #6c5747;
     --line: #e4d6c2;
     --accent: #a94a26;
     --accent-hover: #8e3c1c;
@@ -109,7 +109,7 @@ img { display: block; max-width: 100%; }
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
     transition: border-color var(--duration-quick) ease, box-shadow var(--duration-quick) ease;
 }
-.input::placeholder { color: #a8927f; }
+.input::placeholder { color: #857060; }
 .input:focus, .select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .input[aria-invalid="true"] { border-color: var(--danger); }
 .input-sm { min-height: 34px; padding: 0 8px; }
@@ -161,7 +161,7 @@ img { display: block; max-width: 100%; }
 .topbar .spacer { flex: 1; }
 .role-pill {
     font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
-    padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+    padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-hover);
 }
 .clock { color: var(--muted); font-size: 14px; }
 
